@@ -126,6 +126,10 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
 .start-dialog h2 { margin-bottom:8px; }
 .start-dialog .field { margin:18px 0; }
 .start-dialog select { width:100%; border:1px solid var(--line); background:var(--surface-soft); color:var(--text); padding:13px; border-radius:11px; font:inherit; }
+.active-trip-banner { background:#e7f2fb; color:#173f6b; border:1px solid #b9d4ea; border-radius:14px; padding:14px 15px; margin:14px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.active-trip-banner strong { display:block; font-size:15px; }
+.active-trip-banner small { display:block; margin-top:4px; color:#385d7e; }
+.active-trip-banner .primary { white-space:nowrap; }
 .notice { background:#fff5df; color:#72521b; border:1px solid #f0dfb8; padding:11px 13px; border-radius:12px; font-size:12px; line-height:1.45; margin-bottom:14px; }
 @media (max-width:520px) {
   main { padding:18px 13px 36px; }
@@ -146,12 +150,14 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
 <main>
   <section id="lines">
     <div class="topline"><div><h2>Le tue linee</h2><p class="sub">Scegli una linea per visualizzare le corse associate.</p></div><button class="primary" onclick="addLine()">＋ Nuova linea</button></div>
+    <div id="activeTripBannerLines"></div>
     <div id="lineList"></div>
   </section>
 
   <section id="home" class="hidden">
     <button class="back" onclick="showLines()">← Le tue linee</button>
     <div class="topline"><div><h2 id="lineRoutesTitle">Le tue corse</h2><p class="sub">Corse e percorsi appartenenti a questa linea.</p></div><button class="primary" onclick="showEditor()">＋ Nuova corsa</button></div>
+    <div id="activeTripBannerHome"></div>
     <div id="routeList"></div>
     <div class="card">
       <h3>💾 I tuoi dati</h3>
@@ -188,7 +194,7 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
   </section>
 
   <section id="running" class="hidden">
-    <button class="back" onclick="confirmLeaveRun()">← Torna alla corsa</button>
+    <button class="back" onclick="showLines()">← Le tue linee</button>
     <div class="card timer">
       <div class="timer-label">Tempo dalla partenza</div>
       <div class="timer-value" id="clock">00:00:00</div>
@@ -222,6 +228,7 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
       <div class="skip-panel" style="margin-top:16px">
         <h3>Informazioni sul rilevamento</h3>
         <div class="field"><label for="resultVehicle">Veicolo</label><input id="resultVehicle" type="text" placeholder="Es. autobus 1234" /></div>
+        <div class="field"><label for="resultVeletta">Veletta</label><input id="resultVeletta" type="text" placeholder="Es. destinazione visualizzata" /></div>
         <div class="field"><label for="resultNotes">Note sulla corsa</label><textarea id="resultNotes" rows="3" placeholder="Aggiungi eventuali note..."></textarea></div>
         <button class="primary full" onclick="saveResultMetadata()">Salva informazioni</button>
       </div>
@@ -293,9 +300,28 @@ function loadData() {
 function persist(){ localStorage.setItem(KEY, JSON.stringify(data)); }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function show(id){ ["lines","home","editor","detail","running","result","archive","archiveDetail"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id)); }
-function showLines(){ if(activeTrip && !activeTrip.finished){ if(!confirm("La corsa è ancora in corso. Vuoi tornare alle linee? Il rilevamento continuerà.")) return; } show("lines");renderLines(); }
-function goHome(){ show("home");renderRoutes(); }
+function showLines(){ show("lines");renderLines(); }
+function renderActiveTripBanner(){
+ const targets=[document.getElementById("activeTripBannerLines"),document.getElementById("activeTripBannerHome")];
+ const activeRoute=activeTrip&&!activeTrip.finished?data.routes.find(r=>r.id===activeTrip.routeId):null;
+ const activeLine=activeRoute?data.lines.find(l=>l.id===activeRoute.lineId):null;
+ const next=activeTrip?.stops?.[activeTrip.nextStopIndex];
+ const html=activeTrip&&!activeTrip.finished?`<div class="active-trip-banner"><div><strong>● Registrazione in corso · ${esc(activeLine?.name?activeLine.name+" — ":"")}${esc(activeTrip.routeName||"Corsa")}</strong><small>Partita alle ${new Date(activeTrip.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})} · ${activeTrip.records?.length||0} fermate registrate${next?" · Prossima: "+esc(next):""}</small></div><button class="primary" onclick="resumeActiveTrip()">Riprendi corsa →</button></div>`:"";
+ targets.forEach(el=>{if(el)el.innerHTML=html;});
+}
+function resumeActiveTrip(){
+ if(!activeTrip||activeTrip.finished)return;
+ const route=data.routes.find(r=>r.id===activeTrip.routeId);
+ if(!route){alert("La corsa associata al rilevamento non è più presente nei tuoi percorsi.");return;}
+ currentRouteId=activeTrip.routeId;
+ document.getElementById("startDate").textContent="Partenza: "+new Date(activeTrip.startedAt).toLocaleString("it-IT");
+ document.querySelector(".origin-stop small").textContent=(activeTrip.startStopIndex??0)===0?"Partenza · capolinea":"Partenza · fermata scelta";
+ document.getElementById("originStop").textContent=activeTrip.stops[activeTrip.startStopIndex??0]||"—";
+ show("running");updateRunUI();if(timerHandle)clearInterval(timerHandle);timerHandle=setInterval(updateRunUI,500);
+}
+function goHome(){ show("home");renderActiveTripBanner();renderRoutes(); }
 function renderLines(){
+ renderActiveTripBanner();
  const el=document.getElementById("lineList");
  if(!data.lines.length){el.innerHTML='<div class="card empty">Non hai ancora creato linee. Premi “Nuova linea” per iniziare.</div>';return;}
  const sortedLines=[...data.lines].sort((a,b)=>a.name.localeCompare(b.name,"it",{numeric:true,sensitivity:"base"}));
@@ -327,7 +353,7 @@ function editLine(id){
  if(data.lines.some(l=>l.id!==id&&l.name.toLowerCase()===clean.toLowerCase())){alert("Esiste già una linea con questo nome.");return;}
  line.name=clean;persist();renderLines();
 }
-function openLine(id){currentLineId=id;const line=data.lines.find(l=>l.id===id);if(!line)return;document.getElementById("lineRoutesTitle").textContent=`Le tue corse · ${line.name}`;show("home");renderRoutes();}
+function openLine(id){currentLineId=id;const line=data.lines.find(l=>l.id===id);if(!line)return;document.getElementById("lineRoutesTitle").textContent=`Le tue corse · ${line.name}`;show("home");renderActiveTripBanner();renderRoutes();}
 function renderRoutes(){
  const el=document.getElementById("routeList");const routes=data.routes.filter(r=>r.lineId===currentLineId).sort((a,b)=>a.name.localeCompare(b.name,"it",{numeric:true,sensitivity:"base"}));
  if(!routes.length){el.innerHTML='<div class="card empty">Non hai ancora creato corse per questa linea. Premi “Nuova corsa” per aggiungerne una.</div>';return;}
@@ -375,6 +401,7 @@ function openRoute(id){
 }
 function editCurrent(){showEditor(currentRouteId);}
 function startTrip(){
+ if(activeTrip&&!activeTrip.finished){alert("Hai già una registrazione in corso. Riprendila dal banner in alto, senza avviare un secondo rilevamento.");resumeActiveTrip();return;}
  const r=data.routes.find(x=>x.id===currentRouteId); if(!r||!r.stops.length)return;
  const select=document.getElementById("startStopSelect");
  select.innerHTML=r.stops.map((stop,i)=>`<option value="${i}">${i===0?"Capolinea · ":"Fermata "+(i+1)+" · "}${esc(stop)}</option>`).join("");
@@ -388,11 +415,11 @@ function confirmStartTrip(){
 }
 function startTripAt(startIndex){
  const r=data.routes.find(x=>x.id===currentRouteId); if(!r||!Number.isInteger(startIndex)||startIndex<0||startIndex>=r.stops.length)return;
- activeTrip={id:crypto.randomUUID(),routeId:r.id,routeName:r.name,stops:[...r.stops],startedAt:Date.now(),startStopIndex:startIndex,records:[],nextStopIndex:Math.min(startIndex+1,r.stops.length),vehicle:"",notes:"",finished:false}; saveActiveTrip();
+ activeTrip={id:crypto.randomUUID(),routeId:r.id,routeName:r.name,stops:[...r.stops],startedAt:Date.now(),startStopIndex:startIndex,records:[],nextStopIndex:Math.min(startIndex+1,r.stops.length),vehicle:"",veletta:"",notes:"",finished:false}; saveActiveTrip();
  document.getElementById("startDate").textContent="Partenza: "+new Date(activeTrip.startedAt).toLocaleString("it-IT");
  document.querySelector(".origin-stop small").textContent=startIndex===0?"Partenza · capolinea":"Partenza · fermata scelta";
  document.getElementById("originStop").textContent=r.stops[startIndex]||"—";
- show("running"); updateRunUI(); if(timerHandle)clearInterval(timerHandle);timerHandle=setInterval(updateRunUI,500);
+ show("running"); renderActiveTripBanner(); updateRunUI(); if(timerHandle)clearInterval(timerHandle);timerHandle=setInterval(updateRunUI,500);
 }
 function fmt(ms){
  const sec=Math.max(0,Math.floor(ms/1000)), h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
@@ -401,6 +428,7 @@ function fmt(ms){
 function fmtShort(ms){const sec=Math.max(0,Math.floor(ms/1000)),m=Math.floor(sec/60),s=sec%60;return `${m}:${String(s).padStart(2,"0")}`;}
 function updateRunUI(){
  if(!activeTrip)return;
+ renderActiveTripBanner();
  const elapsed=Date.now()-activeTrip.startedAt;
  document.getElementById("clock").textContent=fmt(elapsed);
  document.getElementById("elapsedStat").textContent=fmtShort(elapsed);
@@ -443,6 +471,7 @@ function finishTrip(automatic=false, endedAt=null){
  document.getElementById("resultDuration").textContent=fmt(activeTrip.durationMs);
  document.getElementById("resultCount").textContent=activeTrip.records.length;
  document.getElementById("resultVehicle").value=activeTrip.vehicle||"";
+ document.getElementById("resultVeletta").value=activeTrip.veletta||"";
  document.getElementById("resultNotes").value=activeTrip.notes||"";
  const originIndex=activeTrip.startStopIndex??0;
  document.getElementById("resultRecords").innerHTML=`<div class="record"><strong>${originIndex+1}. ${esc(activeTrip.stops[originIndex])} · Partenza</strong><time>${new Date(activeTrip.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time><div class="elapsed">Fermata iniziale${originIndex?` · ${originIndex} fermate precedenti saltate`:""}</div></div>`+activeTrip.records.map((x,i)=>`<div class="record"><strong>${x.stopIndex+1}. ${esc(x.stop)}</strong><time>${new Date(x.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time><div class="elapsed">Tratto: ${fmt(x.legMs)} · Dalla partenza: ${fmt(x.elapsedMs)}${x.skippedBefore?` · ${x.skippedBefore} fermate saltate`:""}</div></div>`).join("");
@@ -452,8 +481,9 @@ function showCurrentDetail(){activeTrip=null;saveActiveTrip();openRoute(currentR
 function saveResultMetadata(){
  if(!activeTrip)return;
  activeTrip.vehicle=document.getElementById("resultVehicle").value.trim();
+ activeTrip.veletta=document.getElementById("resultVeletta").value.trim();
  activeTrip.notes=document.getElementById("resultNotes").value.trim();
- const saved=data.trips.find(t=>t.id===activeTrip.id);if(saved){saved.vehicle=activeTrip.vehicle;saved.notes=activeTrip.notes;}
+ const saved=data.trips.find(t=>t.id===activeTrip.id);if(saved){saved.vehicle=activeTrip.vehicle;saved.veletta=activeTrip.veletta;saved.notes=activeTrip.notes;}
  persist();saveActiveTrip();alert("Informazioni salvate.");
 }
 function deleteTrip(tripId){
@@ -475,12 +505,12 @@ function openArchiveInfo(tripId){
  const t=getTrip(tripId);if(!t)return;
  const end=t.endedAt||t.startedAt, duration=t.durationMs??(end-t.startedAt);
  document.getElementById("archiveDetailTitle").textContent="Informazioni rilevamento";
- document.getElementById("archiveDetailContent").innerHTML=`<div class="card"><div class="stats"><div class="stat"><span>Inizio</span><strong>${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</strong></div><div class="stat"><span>Fine</span><strong>${new Date(end).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</strong></div><div class="stat"><span>Durata</span><strong>${fmt(duration)}</strong></div></div><div class="field"><label for="archiveVehicle">Veicolo</label><input id="archiveVehicle" type="text" value="${esc(t.vehicle||"")}" placeholder="Es. autobus 1234"></div><div class="field"><label for="archiveNotes">Note sulla corsa</label><textarea id="archiveNotes" rows="4" placeholder="Aggiungi eventuali note...">${esc(t.notes||"")}</textarea></div><button class="primary full" onclick="saveArchiveMetadata('${t.id}')">Salva modifiche</button></div>`;
+ document.getElementById("archiveDetailContent").innerHTML=`<div class="card"><div class="stats"><div class="stat"><span>Inizio</span><strong>${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</strong></div><div class="stat"><span>Fine</span><strong>${new Date(end).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</strong></div><div class="stat"><span>Durata</span><strong>${fmt(duration)}</strong></div></div><div class="field"><label for="archiveVehicle">Veicolo</label><input id="archiveVehicle" type="text" value="${esc(t.vehicle||"")}" placeholder="Es. autobus 1234"></div><div class="field"><label for="archiveVeletta">Veletta</label><input id="archiveVeletta" type="text" value="${esc(t.veletta||"")}" placeholder="Es. destinazione visualizzata"></div><div class="field"><label for="archiveNotes">Note sulla corsa</label><textarea id="archiveNotes" rows="4" placeholder="Aggiungi eventuali note...">${esc(t.notes||"")}</textarea></div><button class="primary full" onclick="saveArchiveMetadata('${t.id}')">Salva modifiche</button></div>`;
  show("archiveDetail");
 }
 function saveArchiveMetadata(tripId){
  const t=getTrip(tripId);if(!t)return;
- t.vehicle=document.getElementById("archiveVehicle").value.trim();t.notes=document.getElementById("archiveNotes").value.trim();persist();alert("Informazioni aggiornate.");showArchive();
+ t.vehicle=document.getElementById("archiveVehicle").value.trim();t.veletta=document.getElementById("archiveVeletta").value.trim();t.notes=document.getElementById("archiveNotes").value.trim();persist();alert("Informazioni aggiornate.");showArchive();
 }
 function openArchiveStops(tripId){
  const t=getTrip(tripId);if(!t)return;
@@ -505,18 +535,15 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker non disponibile",err)));
 }
 renderLines();
+renderActiveTripBanner();
 persist();
 if(activeTrip){
   currentRouteId=activeTrip.routeId;
   const parentRoute=data.routes.find(r=>r.id===currentRouteId);
   if(parentRoute){
-    updateRunUI();
-    document.getElementById("startDate").textContent="Partenza: "+new Date(activeTrip.startedAt).toLocaleString("it-IT");
-    document.querySelector(".origin-stop small").textContent=(activeTrip.startStopIndex??0)===0?"Partenza · capolinea":"Partenza · fermata scelta";
-    document.getElementById("originStop").textContent=activeTrip.stops[activeTrip.startStopIndex??0]||"—";
-    show("running");
-    timerHandle=setInterval(updateRunUI,500);
-  } else { activeTrip=null; saveActiveTrip(); }
+    // All'avvio si mostra l'elenco linee: il banner permette di riprendere il rilevamento.
+    renderActiveTripBanner();
+  } else { activeTrip=null; saveActiveTrip(); renderActiveTripBanner(); }
 }
 </script>
 </body>
