@@ -1,4 +1,4 @@
-const CACHE_NAME = "tempocorsa-pwa-v4";
+const CACHE_NAME = "tempocorsa-pwa-v5";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", event => {
