@@ -175,9 +175,9 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
     <button class="back" onclick="goHome()">← Torna alle corse</button>
     <div class="card">
       <h2 id="editorTitle">Nuova corsa</h2>
-      <div class="field"><label for="routeName">Nome della corsa / linea</label><input id="routeName" placeholder="Es. LS029 – Ome / Rodengo"></div>
-      <div class="field"><label for="routeCode">Codice o descrizione (facoltativo)</label><input id="routeCode" placeholder="Es. Direzione Padergnone"></div>
-      <div class="field"><label for="stopInput">Elenco fermate (una per riga, nell'ordine di percorrenza)</label><textarea id="stopInput" placeholder="Monticelli – Via IV Novembre cimitero&#10;Monticelli – località Torre&#10;Ome – Via Maglio"></textarea></div>
+      <div class="field"><label for="routeName">Nome della corsa</label><input id="routeName" placeholder="Es. LS029 OME Moro"></div>
+      <div class="field"><label for="routeCode">Zone di transito o descrizione (facoltativo)</label><input id="routeCode" placeholder="Es. -> GUSSAGO / Direzione Padergnone"></div>
+      <div class="field"><label for="stopInput">Elenco fermate (una per riga, nell'ordine di percorrenza)</label><textarea id="stopInput" placeholder="Fermata 1&#10;Fermata 2&#10;Fermata 3"></textarea></div>
       <div class="row"><button class="primary" onclick="saveRoute()">Salva corsa</button><button class="ghost" onclick="goHome()">Annulla</button><button id="deleteRouteBtn" class="danger hidden" onclick="deleteRoute()">Elimina corsa</button></div>
     </div>
   </section>
@@ -227,7 +227,7 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
       <div id="resultRecords"></div>
       <div class="skip-panel" style="margin-top:16px">
         <h3>Informazioni sul rilevamento</h3>
-        <div class="field"><label for="resultVehicle">Veicolo</label><input id="resultVehicle" type="text" placeholder="Es. autobus 1234" /></div>
+        <div class="field"><label for="resultVehicle">Veicolo</label><input id="resultVehicle" type="text" placeholder="Es. SI5768" /></div>
         <div class="field"><label for="resultVeletta">Veletta</label><input id="resultVeletta" type="text" placeholder="Es. destinazione visualizzata" /></div>
         <div class="field"><label for="resultNotes">Note sulla corsa</label><textarea id="resultNotes" rows="3" placeholder="Aggiungi eventuali note..."></textarea></div>
         <button class="primary full" onclick="saveResultMetadata()">Salva informazioni</button>
@@ -561,7 +561,7 @@ function printTripPdf(tripId){
  <h1 class="route">${escPdf(line?.name||"")} ${escPdf(t.routeName||route?.name||"Corsa")}</h1><div class="date">Registrazione del ${escPdf(date)} · ${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} – ${new Date(t.endedAt||t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</div>
  <div class="meta"><div class="meta-item"><label>Veletta</label><strong>${escPdf(t.veletta||"—")}</strong></div><div class="meta-item"><label>Veicolo</label><strong>${escPdf(t.vehicle||"—")}</strong></div><div class="meta-item"><label>Durata rilevamento</label><strong>${duration}</strong></div><div class="meta-item"><label>Fermate registrate</label><strong>${records.length+1}</strong></div></div>
  ${t.notes?`<h2>Note</h2><div class="notes">${escPdf(t.notes)}</div>`:""}<h2>Cronologia fermate</h2><table><thead><tr><th>Fermata</th><th>Ora fermata</th><th>Tempo dalla fermata precedente</th><th>Tempo dalla partenza</th></tr></thead><tbody>${tableRows}</tbody></table>
- <div class="foot"><span>TempoCorsa · I dati restano sul dispositivo</span><span>Borboni Alex © Copyright 2026</span></div></body></html>`);
+ <div class="foot"><span>TempoCorsa · Registra, misura e archivia i tempi delle tue corse</span><span>Borboni Alex © Copyright 2026</span></div></body></html>`);
  popup.document.close();popup.focus();
  // Attende il rendering del documento prima di aprire la stampa.
  setTimeout(()=>{popup.focus();popup.print();},500);
