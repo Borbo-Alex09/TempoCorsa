@@ -232,6 +232,8 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
         <div class="field"><label for="resultNotes">Note sulla corsa</label><textarea id="resultNotes" rows="3" placeholder="Aggiungi eventuali note..."></textarea></div>
         <button class="primary full" onclick="saveResultMetadata()">Salva informazioni</button>
       </div>
+      <button class="secondary full" style="margin-top:12px" onclick="printTripPdf(activeTrip?.id)">Genera PDF della corsa</button>
+      <p class="sub">Si aprirà la stampa del resoconto: scegli “Salva come PDF” per conservarlo.</p>
       <button class="primary full" style="margin-top:16px" onclick="showCurrentDetail()">Torna alla corsa</button>
     </div>
   </section>
@@ -497,7 +499,7 @@ function deleteTrip(tripId){
 function showArchive(){
  const r=data.routes.find(x=>x.id===currentRouteId);document.getElementById("archiveName").textContent=r?.name||"";
  const trips=data.trips.filter(t=>t.routeId===currentRouteId).sort((a,b)=>b.startedAt-a.startedAt);
- document.getElementById("archiveList").innerHTML=trips.map(t=>`<div class="card"><div class="topline"><div><strong>${new Date(t.startedAt).toLocaleDateString("it-IT")}</strong><div class="sub">${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})} · ${esc(t.routeName||r?.name||"")}</div></div><span class="pill">${fmt(t.durationMs??((t.endedAt||t.startedAt)-t.startedAt))}</span></div><div class="row" style="margin-top:12px;gap:7px;flex-wrap:wrap"><button class="ghost small" onclick="openArchiveInfo('${t.id}')">Informazioni</button><button class="ghost small" onclick="openArchiveStops('${t.id}')">Fermate</button><button class="danger small" onclick="deleteTrip('${t.id}')">Elimina</button></div></div>`).join("")||'<div class="card empty">Nessun rilevamento salvato.</div>';
+ document.getElementById("archiveList").innerHTML=trips.map(t=>`<div class="card"><div class="topline"><div><strong>${new Date(t.startedAt).toLocaleDateString("it-IT")}</strong><div class="sub">${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})} · ${esc(t.routeName||r?.name||"")}</div></div><span class="pill">${fmt(t.durationMs??((t.endedAt||t.startedAt)-t.startedAt))}</span></div><div class="row" style="margin-top:12px;gap:7px;flex-wrap:wrap"><button class="ghost small" onclick="openArchiveInfo('${t.id}')">Informazioni</button><button class="ghost small" onclick="openArchiveStops('${t.id}')">Fermate</button><button class="primary small" onclick="printTripPdf('${t.id}')">PDF</button><button class="danger small" onclick="deleteTrip('${t.id}')">Elimina</button></div></div>`).join("")||'<div class="card empty">Nessun rilevamento salvato.</div>';
  show("archive");
 }
 function getTrip(tripId){return data.trips.find(t=>t.id===tripId&&t.routeId===currentRouteId);}
@@ -520,6 +522,49 @@ function openArchiveStops(tripId){
  document.getElementById("archiveDetailTitle").textContent="Cronologia fermate";
  document.getElementById("archiveDetailContent").innerHTML=`<div class="card"><p class="sub">${new Date(t.startedAt).toLocaleDateString("it-IT")} · ${esc(t.routeName||"")}</p>${origin}${records||'<p class="sub">Nessuna fermata successiva registrata.</p>'}<div class="record"><strong>Fine rilevamento</strong><time>${new Date(end).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time></div></div>`;
  show("archiveDetail");
+}
+function printTripPdf(tripId){
+ if(!tripId){alert("Non trovo il rilevamento da esportare.");return;}
+ // Legge anche i campi appena modificati nella schermata Corsa completata.
+ if(activeTrip&&activeTrip.id===tripId&&document.getElementById("resultVehicle")){
+  activeTrip.vehicle=document.getElementById("resultVehicle").value.trim();
+  activeTrip.veletta=document.getElementById("resultVeletta").value.trim();
+  activeTrip.notes=document.getElementById("resultNotes").value.trim();
+  const saved=data.trips.find(x=>x.id===tripId);
+  if(saved){saved.vehicle=activeTrip.vehicle;saved.veletta=activeTrip.veletta;saved.notes=activeTrip.notes;persist();}
+ }
+ const t=data.trips.find(x=>x.id===tripId);if(!t){alert("Rilevamento non trovato nell'archivio.");return;}
+ const route=data.routes.find(x=>x.id===t.routeId), line=route?data.lines.find(x=>x.id===route.lineId):null;
+ const startIndex=Math.max(0,t.startStopIndex??0), records=t.records||[], recorded=new Map();
+ records.forEach(x=>recorded.set(Number(x.stopIndex),x));
+ const lastIndex=records.length?Math.max(startIndex,...records.map(x=>Number(x.stopIndex??startIndex))):startIndex;
+ const rows=[];
+ for(let i=startIndex;i<=lastIndex;i++){
+  if(i===startIndex){rows.push({name:t.stops?.[i]||"Fermata iniziale",time:new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"}),leg:"—",elapsed:"00:00:00",start:true});continue;}
+  const rec=recorded.get(i);
+  if(rec){rows.push({name:rec.stop||t.stops?.[i]||`Fermata ${i+1}`,time:new Date(rec.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"}),leg:fmt(rec.legMs??0),elapsed:fmt(rec.elapsedMs??(rec.at-t.startedAt))});}
+  else rows.push({name:t.stops?.[i]||`Fermata ${i+1}`,time:"—",leg:"—",elapsed:"—",skipped:true});
+ }
+ const escPdf=esc, date=new Date(t.startedAt).toLocaleDateString("it-IT",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+ const duration=fmt(t.durationMs??((t.endedAt||t.startedAt)-t.startedAt));
+ const tableRows=rows.map(r=>`<tr class="${r.start?"start-row":""} ${r.skipped?"skipped-row":""}"><td>${escPdf(r.name)}${r.start?'<span class="tag">PARTENZA</span>':r.skipped?'<span class="tag">SALTATA</span>':''}</td><td class="time">${r.time}</td><td class="time">${r.leg}</td><td class="time">${r.elapsed}</td></tr>`).join("");
+ const popup=window.open("","_blank");
+ if(!popup){alert("Il browser ha bloccato la finestra del PDF. Consenti i popup per TempoCorsa e riprova.");return;}
+ popup.document.open();popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TempoCorsa - ${escPdf(t.routeName||"Corsa")}</title><style>
+ @page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#172b3d;background:#fff;font-size:11px}
+ .header{background:#173f6b;color:#fff;padding:18px 22px;border-radius:10px 10px 0 0}.brand{font-size:23px;font-weight:800;letter-spacing:-.5px}.brand small{font-size:10px;font-weight:500;opacity:.8;letter-spacing:1px;display:block;margin-top:3px}
+ .accent{height:5px;background:#dceaf5;margin-bottom:20px}.route{font-size:20px;font-weight:800;color:#173f6b;margin:0 0 5px}.date{font-size:11px;color:#526779;margin-bottom:17px}
+ .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}.meta-item{border:1px solid #dce5ed;border-radius:8px;padding:10px;background:#f5f8fb;min-height:44px}.meta-item label{display:block;color:#526779;text-transform:uppercase;font-size:8px;font-weight:700;letter-spacing:.5px;margin-bottom:5px}.meta-item strong{font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:700}
+ h2{font-size:13px;color:#173f6b;margin:18px 0 8px}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th{background:#173f6b;color:#fff;text-align:left;padding:9px 7px;font-size:9px}td{padding:8px 7px;border-bottom:1px solid #dce5ed;vertical-align:top;overflow-wrap:anywhere}th:first-child,td:first-child{width:43%}th:nth-child(2){width:19%}th:nth-child(3){width:19%}th:nth-child(4){width:19%}.time{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}.start-row{background:#e7f2fb;font-weight:700}.skipped-row{color:#65798a;background:#fafbfd}.tag{display:inline-block;margin-left:5px;font-size:7px;letter-spacing:.4px;background:#dceaf5;color:#18334d;border-radius:4px;padding:2px 4px;white-space:nowrap}.notes{border-left:3px solid #173f6b;background:#f5f8fb;padding:10px 12px;border-radius:0 7px 7px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}.foot{margin-top:20px;padding-top:8px;border-top:1px solid #dce5ed;color:#526779;font-size:8px;display:flex;justify-content:space-between}
+ .print-hint{margin:0 0 12px;color:#526779;font-size:10px}@media print{.print-hint{display:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.header,.accent,th,.start-row,.meta-item,.notes{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+ </style></head><body><div class="header"><div class="brand">TempoCorsa<small>RESOCONTO DEL RILEVAMENTO</small></div></div><div class="accent"></div><p class="print-hint">Nella finestra di stampa seleziona “Salva come PDF”.</p>
+ <h1 class="route">${escPdf(line?.name||"")} ${escPdf(t.routeName||route?.name||"Corsa")}</h1><div class="date">Registrazione del ${escPdf(date)} · ${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} – ${new Date(t.endedAt||t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</div>
+ <div class="meta"><div class="meta-item"><label>Veletta</label><strong>${escPdf(t.veletta||"—")}</strong></div><div class="meta-item"><label>Veicolo</label><strong>${escPdf(t.vehicle||"—")}</strong></div><div class="meta-item"><label>Durata rilevamento</label><strong>${duration}</strong></div><div class="meta-item"><label>Fermate registrate</label><strong>${records.length+1}</strong></div></div>
+ ${t.notes?`<h2>Note</h2><div class="notes">${escPdf(t.notes)}</div>`:""}<h2>Cronologia fermate</h2><table><thead><tr><th>Fermata</th><th>Ora fermata</th><th>Tempo dalla fermata precedente</th><th>Tempo dalla partenza</th></tr></thead><tbody>${tableRows}</tbody></table>
+ <div class="foot"><span>TempoCorsa · I dati restano sul dispositivo</span><span>Borboni Alex © Copyright 2026</span></div></body></html>`);
+ popup.document.close();popup.focus();
+ // Attende il rendering del documento prima di aprire la stampa.
+ setTimeout(()=>{popup.focus();popup.print();},500);
 }
 function exportData(){
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
