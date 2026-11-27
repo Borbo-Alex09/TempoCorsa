@@ -175,7 +175,7 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
     <button class="back" onclick="goHome()">← Torna alle corse</button>
     <div class="card">
       <h2 id="editorTitle">Nuova corsa</h2>
-      <div class="field"><label for="routeName">Nome della corsa</label><input id="routeName" placeholder="Es. LS029 OME Moro"></div>
+      <div class="field"><label for="routeName">Nome della corsa</label><input id="routeName" placeholder="Es. BRESCIA Autostazione"></div>
       <div class="field"><label for="routeCode">Zone di transito o descrizione (facoltativo)</label><input id="routeCode" placeholder="Es. -> GUSSAGO / Direzione Padergnone"></div>
       <div class="field"><label for="stopInput">Elenco fermate (una per riga, nell'ordine di percorrenza)</label><textarea id="stopInput" placeholder="Fermata 1&#10;Fermata 2&#10;Fermata 3"></textarea></div>
       <div class="row"><button class="primary" onclick="saveRoute()">Salva corsa</button><button class="ghost" onclick="goHome()">Annulla</button><button id="deleteRouteBtn" class="danger hidden" onclick="deleteRoute()">Elimina corsa</button></div>
@@ -330,7 +330,7 @@ function renderLines(){
  el.innerHTML=sortedLines.map(l=>{const count=data.routes.filter(r=>r.lineId===l.id).length;return `<div class="card route-card" onclick="openLine('${l.id}')"><div><div class="route-title">${esc(l.name)}</div><div class="route-meta">${count} ${count===1?"corsa":"corse"}</div></div><div class="line-actions"><button class="ghost small" onclick="event.stopPropagation();editLine('${l.id}')">Modifica</button><span class="pill">Apri →</span></div></div>`;}).join("");
 }
 function addLine(){
- const name=prompt("Nome o numero della linea (es. LS029, LS030, 13):");
+ const name=prompt("Nome o numero della linea (es. LS029, 13, L305):");
  if(name===null)return;const clean=name.trim().toUpperCase();if(!clean){alert("Inserisci il nome della linea.");return;}
  if(data.lines.some(l=>l.name.toLowerCase()===clean.toLowerCase())){alert("Questa linea esiste già.");return;}
  data.lines.push({id:crypto.randomUUID(),name:clean});persist();renderLines();
