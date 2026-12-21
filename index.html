@@ -137,6 +137,20 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
   .topline { align-items:flex-start; }
   .topline .primary { padding:11px 12px; font-size:13px; }
 }
+
+.departure-card{border:1px solid #dce5ed;border-radius:10px;padding:12px;margin-top:10px;background:#fff}
+.departure-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.departure-head input{max-width:145px;font-weight:700}
+.departure-stop-row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #edf1f5}
+.departure-stop-row label{font-size:13px;line-height:1.3}
+.departure-stop-row input{padding:9px}
+.schedule-time{font-size:13px;color:#526779;font-weight:700;margin-right:5px}
+.delay-pill{display:inline-block;border-radius:20px;padding:4px 8px;font-size:12px;font-weight:800;white-space:nowrap;background:#e8f2e9;color:#23613a}
+.delay-pill.late{background:#fff0e8;color:#a3471e}
+.delay-pill.early{background:#e8f1fb;color:#245a91}
+.run-stop-choice{align-items:flex-start}
+@media(max-width:420px){.departure-stop-row{grid-template-columns:minmax(0,1fr) 100px}.departure-head input{max-width:120px}}
+
 </style>
 </head>
 <body>
@@ -177,7 +191,8 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
       <h2 id="editorTitle">Nuova corsa</h2>
       <div class="field"><label for="routeName">Nome della corsa</label><input id="routeName" placeholder="Es. BRESCIA Autostazione"></div>
       <div class="field"><label for="routeCode">Zone di transito o descrizione (facoltativo)</label><input id="routeCode" placeholder="Es. -> GUSSAGO / Direzione Padergnone"></div>
-      <div class="field"><label for="stopInput">Elenco fermate (una per riga, nell'ordine di percorrenza)</label><textarea id="stopInput" placeholder="Fermata 1&#10;Fermata 2&#10;Fermata 3"></textarea></div>
+      <div class="field"><label for="stopInput">Elenco fermate (una per riga, nell'ordine di percorrenza)</label><textarea id="stopInput" placeholder="Fermata 1&#10;Fermata 2&#10;Fermata 3" oninput="refreshDepartureEditor()"></textarea></div>
+      <div class="skip-panel" style="margin-top:16px"><div class="topline"><h3>Orari programmati</h3><button class="ghost small" type="button" onclick="addDepartureEditor()">＋ Aggiungi partenza</button></div><p class="sub">Aggiungi ogni orario di partenza dell'azienda e compila l'orario previsto per ciascuna fermata.</p><div id="departureEditor"></div></div>
       <div class="row"><button class="primary" onclick="saveRoute()">Salva corsa</button><button class="ghost" onclick="goHome()">Annulla</button><button id="deleteRouteBtn" class="danger hidden" onclick="deleteRoute()">Elimina corsa</button></div>
     </div>
   </section>
@@ -252,6 +267,7 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
     <div class="start-dialog">
       <h2 id="startChooserTitle">Da dove vuoi iniziare?</h2>
       <p class="sub">Scegli il punto in cui sali sull'autobus. Il cronometro partirà dalla fermata selezionata.</p>
+      <div class="field"><label for="departureSelect">Orario della corsa</label><select id="departureSelect"></select></div>
       <div class="field"><label for="startStopSelect">Fermata di partenza</label><select id="startStopSelect"></select></div>
       <p class="sub">Il capolinea è la prima fermata. Puoi scegliere anche una qualsiasi fermata successiva.</p>
       <div class="row" style="margin-top:18px"><button class="primary" onclick="confirmStartTrip()">Avvia</button><button class="ghost" onclick="closeStartChooser()">Annulla</button></div>
@@ -368,7 +384,33 @@ function showEditor(id=null){
  document.getElementById("routeCode").value=r?.code||"";
  document.getElementById("stopInput").value=r?.stops.join("\n")||"";
  document.getElementById("deleteRouteBtn").classList.toggle("hidden",!r);
+ renderDepartureEditor(r?.departures||[]);
  show("editor");
+}
+function renderDepartureEditor(departures){
+ const host=document.getElementById("departureEditor");
+ host.innerHTML=(departures||[]).map((d,i)=>departureEditorCard(d,i)).join("")||'<p class="sub" id="noDepartures">Nessun orario programmato inserito. Puoi aggiungerlo con il pulsante qui sopra.</p>';
+}
+function departureEditorCard(d,i){
+ const stops=document.getElementById("stopInput").value.split("\n").map(s=>s.trim()).filter(Boolean);
+ const times=Array.isArray(d.stopTimes)?d.stopTimes:[];
+ return `<div class="departure-card" data-departure-index="${i}"><div class="departure-head"><label>Partenza <input type="time" class="departure-time" value="${esc(d.time||"")}" aria-label="Orario di partenza ${i+1}"></label><button class="danger small" type="button" onclick="removeDepartureEditor(${i})">Rimuovi</button></div>${stops.map((s,j)=>`<div class="departure-stop-row"><label for="dep_${i}_${j}">${j+1}. ${esc(s)}</label><input id="dep_${i}_${j}" class="departure-stop-time" type="time" value="${esc(times[j]||"")}" aria-label="Orario di passaggio ${esc(s)}"></div>`).join("")||'<p class="sub">Inserisci prima le fermate della corsa.</p>'}</div>`;
+}
+function readDepartureEditor(){
+ return [...document.querySelectorAll("#departureEditor .departure-card")].map(card=>({
+  time:card.querySelector(".departure-time").value,
+  stopTimes:[...card.querySelectorAll(".departure-stop-time")].map(input=>input.value)
+ }));
+}
+function refreshDepartureEditor(){
+ const current=readDepartureEditor();renderDepartureEditor(current);
+}
+function addDepartureEditor(){
+ const current=readDepartureEditor();current.push({time:"",stopTimes:[]});renderDepartureEditor(current);
+ const inputs=document.querySelectorAll("#departureEditor .departure-time");if(inputs.length)inputs[inputs.length-1].focus();
+}
+function removeDepartureEditor(index){
+ const current=readDepartureEditor();current.splice(index,1);renderDepartureEditor(current);
 }
 function saveRoute(){
  const name=document.getElementById("routeName").value.trim();
@@ -376,8 +418,9 @@ function saveRoute(){
  if(!name){alert("Inserisci il nome della corsa.");return;}
  if(!stops.length){alert("Inserisci almeno una fermata.");return;}
  const code=document.getElementById("routeCode").value.trim();
- if(editingId){const r=data.routes.find(x=>x.id===editingId);r.name=name;r.code=code;r.stops=stops;}
- else data.routes.push({id:crypto.randomUUID(),lineId:currentLineId,name,code,stops});
+ const departures=readDepartureEditor().filter(d=>d.time).map(d=>({time:d.time,stopTimes:stops.map((_,i)=>d.stopTimes[i]||"")}));
+ if(editingId){const r=data.routes.find(x=>x.id===editingId);r.name=name;r.code=code;r.stops=stops;r.departures=departures;}
+ else data.routes.push({id:crypto.randomUUID(),lineId:currentLineId,name,code,stops,departures});
  persist(); renderRoutes(); show("home");
 }
 function deleteRoute(){
@@ -408,16 +451,27 @@ function startTrip(){
  const select=document.getElementById("startStopSelect");
  select.innerHTML=r.stops.map((stop,i)=>`<option value="${i}">${i===0?"Capolinea · ":"Fermata "+(i+1)+" · "}${esc(stop)}</option>`).join("");
  select.value="0";
+ const departures=Array.isArray(r.departures)?r.departures.filter(d=>d.time):[];
+ const depSelect=document.getElementById("departureSelect");
+ depSelect.innerHTML=departures.length?departures.map((d,i)=>`<option value="${i}">${esc(d.time)}</option>`).join(""):'<option value="-1">Nessun orario programmato</option>';
+ depSelect.disabled=departures.length<=1;
  document.getElementById("startChooser").classList.remove("hidden");
 }
 function closeStartChooser(){document.getElementById("startChooser").classList.add("hidden");}
 function confirmStartTrip(){
  const index=Number(document.getElementById("startStopSelect").value);
- closeStartChooser();startTripAt(index);
+ const r=data.routes.find(x=>x.id===currentRouteId);
+ const departures=Array.isArray(r?.departures)?r.departures.filter(d=>d.time):[];
+ const depIndex=Number(document.getElementById("departureSelect").value);
+ const departure=depIndex>=0?departures[depIndex]:null;
+ if(departure && departure.stopTimes.some(t=>!t)){
+  if(!confirm("Alcuni orari di passaggio non sono compilati. Vuoi avviare comunque la corsa?"))return;
+ }
+ closeStartChooser();startTripAt(index,departure);
 }
-function startTripAt(startIndex){
+function startTripAt(startIndex,departure=null){
  const r=data.routes.find(x=>x.id===currentRouteId); if(!r||!Number.isInteger(startIndex)||startIndex<0||startIndex>=r.stops.length)return;
- activeTrip={id:crypto.randomUUID(),routeId:r.id,routeName:r.name,stops:[...r.stops],startedAt:Date.now(),startStopIndex:startIndex,records:[],nextStopIndex:Math.min(startIndex+1,r.stops.length),vehicle:"",veletta:"",notes:"",finished:false}; saveActiveTrip();
+ activeTrip={id:crypto.randomUUID(),routeId:r.id,routeName:r.name,stops:[...r.stops],startedAt:Date.now(),startStopIndex:startIndex,scheduledDeparture:departure?.time||"",scheduledTimes:departure?[...departure.stopTimes]:[],records:[],nextStopIndex:Math.min(startIndex+1,r.stops.length),vehicle:"",veletta:"",notes:"",finished:false}; saveActiveTrip();
  document.getElementById("startDate").textContent="Partenza: "+new Date(activeTrip.startedAt).toLocaleString("it-IT");
  document.querySelector(".origin-stop small").textContent=startIndex===0?"Partenza · capolinea":"Partenza · fermata scelta";
  document.getElementById("originStop").textContent=r.stops[startIndex]||"—";
@@ -428,31 +482,65 @@ function fmt(ms){
  return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
 }
 function fmtShort(ms){const sec=Math.max(0,Math.floor(ms/1000)),m=Math.floor(sec/60),s=sec%60;return `${m}:${String(s).padStart(2,"0")}`;}
+function scheduledTimestamp(trip,stopIndex){
+ const value=trip?.scheduledTimes?.[stopIndex];
+ if(!value||!trip?.startedAt)return null;
+ const [hh,mm]=value.split(":").map(Number);if(!Number.isFinite(hh)||!Number.isFinite(mm))return null;
+ const departure=new Date(trip.startedAt);
+ const [dh,dm]=(trip.scheduledDeparture||"00:00").split(":").map(Number);
+ departure.setHours(dh||0,dm||0,0,0);
+ if(departure.getTime()-trip.startedAt>6*60*60*1000)departure.setDate(departure.getDate()-1);
+ const date=new Date(departure);date.setHours(hh,mm,0,0);
+ if(date<departure-6*60*60*1000)date.setDate(date.getDate()+1);
+ return date.getTime();
+}
+function delayMinutes(trip,stopIndex,actualAt){
+ const expected=scheduledTimestamp(trip,stopIndex);
+ return expected===null?null:Math.round((actualAt-expected)/60000);
+}
+function delayLabel(value){
+ if(value===null||value===undefined)return "";
+ return value>0?`+${value}'`:value<0?`${value}'`:"0'";
+}
+function delayBadge(value){
+ if(value===null||value===undefined)return "";
+ const cls=value>0?"late":value<0?"early":"";
+ return `<span class="delay-pill ${cls}">${delayLabel(value)}</span>`;
+}
+function timeHM(value){
+ return value?value:"—";
+}
 function updateRunUI(){
  if(!activeTrip)return;
  renderActiveTripBanner();
  const elapsed=Date.now()-activeTrip.startedAt;
  document.getElementById("clock").textContent=fmt(elapsed);
  document.getElementById("elapsedStat").textContent=fmtShort(elapsed);
- const n=activeTrip.records.length, total=activeTrip.stops.length, next=activeTrip.nextStopIndex;
+ const n=activeTrip.records.length,total=activeTrip.stops.length,next=activeTrip.nextStopIndex;
  document.getElementById("countPill").textContent=`${n} registrate · ${Math.max(0,total-next)} da fare`;
  document.getElementById("progressText").textContent=next<total?`PROSSIMA FERMATA · ${next+1} DI ${total}`:"TUTTE LE FERMATE REGISTRATE";
- document.getElementById("nextStop").textContent=next<total?activeTrip.stops[next]:"Fine percorso";
+ const expectedNext=activeTrip.scheduledTimes?.[next]||"";
+ document.getElementById("nextStop").innerHTML=next<total?`${expectedNext?`<span class="schedule-time">${esc(expectedNext)}</span>`:""}${esc(activeTrip.stops[next])}`:"Fine percorso";
  document.getElementById("recordBtn").disabled=next>=total;
  document.getElementById("recordBtn").textContent=next>=total?"✓ Percorso completato":"● Registra fermata";
  document.getElementById("lastStat").textContent=n?fmtShort(activeTrip.records[n-1].legMs):"—";
  document.getElementById("runStopList").innerHTML=activeTrip.stops.map((s,i)=>{
   const state=i<next?"completed":i===next?"current":"upcoming";
-  const hint=i<next?"Completata":i===next?"Da registrare ora":"Tocca per riprendere da qui";
-  return `<li class="run-stop-item ${state}"><button class="run-stop-choice" ${i<=next?"disabled":""} onclick="jumpToStop(${i})"><span class="run-stop-marker">${i<next?"✓":i+1}</span><span>${esc(s)}${i===next?'<span class="run-stop-hint">PROSSIMA FERMATA</span>':i<next?'<span class="run-stop-hint">Completata</span>':''}</span></button></li>`;
+  const rec=activeTrip.records.find(x=>x.stopIndex===i);
+  const planned=activeTrip.scheduledTimes?.[i]||"";
+  const delta=rec?.delayMin??(i===activeTrip.startStopIndex?delayMinutes(activeTrip,i,activeTrip.startedAt):null);
+  const hint=i<next?"Completata":i===next?"PROSSIMA FERMATA":"Tocca per riprendere da qui";
+  return `<li class="run-stop-item ${state}"><button class="run-stop-choice" ${i<=next?"disabled":""} onclick="jumpToStop(${i})"><span class="run-stop-marker">${i<next?"✓":i+1}</span><span>${planned?`<span class="schedule-time">${esc(planned)}</span>`:""}${esc(s)}${i===next?'<span class="run-stop-hint">PROSSIMA FERMATA</span>':i<next?'<span class="run-stop-hint">Completata</span>':''}</span>${i<next?delayBadge(delta):""}</button></li>`;
  }).join("");
  const originIndex=activeTrip.startStopIndex??0;
- document.getElementById("liveRecords").innerHTML=`<div class="record"><strong>${originIndex+1}. ${esc(activeTrip.stops[originIndex]||"Partenza")}</strong><div class="elapsed">Orario: ${new Date(activeTrip.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} · Partenza${originIndex?` · ${originIndex} fermate precedenti saltate`:""}</div></div>`+(n?activeTrip.records.map(x=>`<div class="record"><strong>${x.stopIndex+1}. ${esc(x.stop)}</strong><div class="elapsed">Orario: ${new Date(x.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} · Tempo: ${fmtShort(x.legMs)}${x.skippedBefore?` · ${x.skippedBefore} fermate saltate`:""}</div></div>`).join(""):"");
+ const originDelay=delayMinutes(activeTrip,originIndex,activeTrip.startedAt);
+ document.getElementById("liveRecords").innerHTML=`<div class="record"><strong>${originIndex+1}. ${activeTrip.scheduledTimes?.[originIndex]?`<span class="schedule-time">${esc(activeTrip.scheduledTimes[originIndex])}</span>`:""}${esc(activeTrip.stops[originIndex]||"Partenza")}</strong>${delayBadge(originDelay)}<div class="elapsed">Orario effettivo: ${new Date(activeTrip.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} · Partenza${originIndex?` · ${originIndex} fermate precedenti saltate`:""}</div></div>`+(n?activeTrip.records.map(x=>`<div class="record"><strong>${x.stopIndex+1}. ${x.plannedTime?`<span class="schedule-time">${esc(x.plannedTime)}</span>`:""}${esc(x.stop)}</strong>${delayBadge(x.delayMin)}<div class="elapsed">Orario effettivo: ${new Date(x.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} · Tratto: ${fmt(x.legMs)} · Dalla partenza: ${fmt(x.elapsedMs)}${x.skippedBefore?` · ${x.skippedBefore} fermate saltate`:""}</div></div>`).join(""):'<div class="empty">Ancora nessuna fermata registrata.</div>');
 }
 function recordStop(){
  if(!activeTrip||activeTrip.nextStopIndex>=activeTrip.stops.length)return;
  const now=Date.now(), prev=activeTrip.records.at(-1), stopIndex=activeTrip.nextStopIndex;
- activeTrip.records.push({stop:activeTrip.stops[stopIndex],stopIndex,at:now,elapsedMs:now-activeTrip.startedAt,legMs:now-(prev?prev.at:activeTrip.startedAt),skippedBefore:Math.max(0,stopIndex-(prev?prev.stopIndex:(activeTrip.startStopIndex??0))-1)});
+ const plannedTime=activeTrip.scheduledTimes?.[stopIndex]||"";
+  activeTrip.records.push({stop:activeTrip.stops[stopIndex],stopIndex,at:now,elapsedMs:now-activeTrip.startedAt,legMs:now-(prev?prev.at:activeTrip.startedAt),skippedBefore:Math.max(0,stopIndex-(prev?prev.stopIndex:(activeTrip.startStopIndex??0))-1),plannedTime,delayMin:delayMinutes(activeTrip,stopIndex,now)});
  activeTrip.nextStopIndex=stopIndex+1; saveActiveTrip();
  updateRunUI();
  if(activeTrip.nextStopIndex>=activeTrip.stops.length)finishTrip(true,now);
@@ -476,7 +564,8 @@ function finishTrip(automatic=false, endedAt=null){
  document.getElementById("resultVeletta").value=activeTrip.veletta||"";
  document.getElementById("resultNotes").value=activeTrip.notes||"";
  const originIndex=activeTrip.startStopIndex??0;
- document.getElementById("resultRecords").innerHTML=`<div class="record"><strong>${originIndex+1}. ${esc(activeTrip.stops[originIndex])} · Partenza</strong><time>${new Date(activeTrip.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time><div class="elapsed">Fermata iniziale${originIndex?` · ${originIndex} fermate precedenti saltate`:""}</div></div>`+activeTrip.records.map((x,i)=>`<div class="record"><strong>${x.stopIndex+1}. ${esc(x.stop)}</strong><time>${new Date(x.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time><div class="elapsed">Tratto: ${fmt(x.legMs)} · Dalla partenza: ${fmt(x.elapsedMs)}${x.skippedBefore?` · ${x.skippedBefore} fermate saltate`:""}</div></div>`).join("");
+  const originDelay=delayMinutes(activeTrip,originIndex,activeTrip.startedAt);
+  document.getElementById("resultRecords").innerHTML=`<div class="record"><strong>${originIndex+1}. ${activeTrip.scheduledTimes?.[originIndex]?`<span class="schedule-time">${esc(activeTrip.scheduledTimes[originIndex])}</span>`:""}${esc(activeTrip.stops[originIndex])} · Partenza</strong><time>${new Date(activeTrip.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time>${delayBadge(originDelay)}<div class="elapsed">Fermata iniziale${originIndex?` · ${originIndex} fermate precedenti saltate`:""}</div></div>`+activeTrip.records.map((x,i)=>`<div class="record"><strong>${x.stopIndex+1}. ${x.plannedTime?`<span class="schedule-time">${esc(x.plannedTime)}</span>`:""}${esc(x.stop)}</strong><time>${new Date(x.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time>${delayBadge(x.delayMin)}<div class="elapsed">Tratto: ${fmt(x.legMs)} · Dalla partenza: ${fmt(x.elapsedMs)}${x.skippedBefore?` · ${x.skippedBefore} fermate saltate`:""}</div></div>`).join("");
  show("result");
 }
 function showCurrentDetail(){activeTrip=null;saveActiveTrip();openRoute(currentRouteId);}
@@ -517,8 +606,9 @@ function saveArchiveMetadata(tripId){
 function openArchiveStops(tripId){
  const t=getTrip(tripId);if(!t)return;
  const startIndex=t.startStopIndex??0, startName=t.stops?.[startIndex]||"Fermata iniziale", end=t.endedAt||t.startedAt;
- const origin=`<div class="record"><strong>${startIndex+1}. ${esc(startName)} · Partenza</strong><time>${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time><div class="elapsed">Fermata iniziale${startIndex?` · ${startIndex} fermate precedenti saltate`:""}</div></div>`;
- const records=(t.records||[]).map(x=>`<div class="record"><strong>${(x.stopIndex??0)+1}. ${esc(x.stop)}</strong><time>${new Date(x.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time><div class="elapsed">Tratto: ${fmt(x.legMs||0)} · Dalla partenza: ${fmt(x.elapsedMs||0)}${x.skippedBefore?` · ${x.skippedBefore} fermate saltate`:""}</div></div>`).join("");
+ const originDelay=delayMinutes(t,startIndex,t.startedAt);
+ const origin=`<div class="record"><strong>${startIndex+1}. ${t.scheduledTimes?.[startIndex]?`<span class="schedule-time">${esc(t.scheduledTimes[startIndex])}</span>`:""}${esc(startName)} · Partenza</strong><time>${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time>${delayBadge(originDelay)}<div class="elapsed">Fermata iniziale${startIndex?` · ${startIndex} fermate precedenti saltate`:""}</div></div>`;
+ const records=(t.records||[]).map(x=>`<div class="record"><strong>${(x.stopIndex??0)+1}. ${x.plannedTime?`<span class="schedule-time">${esc(x.plannedTime)}</span>`:""}${esc(x.stop)}</strong><time>${new Date(x.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time>${delayBadge(x.delayMin)}<div class="elapsed">Tratto: ${fmt(x.legMs||0)} · Dalla partenza: ${fmt(x.elapsedMs||0)}${x.skippedBefore?` · ${x.skippedBefore} fermate saltate`:""}</div></div>`).join("");
  document.getElementById("archiveDetailTitle").textContent="Cronologia fermate";
  document.getElementById("archiveDetailContent").innerHTML=`<div class="card"><p class="sub">${new Date(t.startedAt).toLocaleDateString("it-IT")} · ${esc(t.routeName||"")}</p>${origin}${records||'<p class="sub">Nessuna fermata successiva registrata.</p>'}<div class="record"><strong>Fine rilevamento</strong><time>${new Date(end).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</time></div></div>`;
  show("archiveDetail");
@@ -539,15 +629,17 @@ function printTripPdf(tripId){
  records.forEach(x=>recorded.set(Number(x.stopIndex),x));
  const lastIndex=records.length?Math.max(startIndex,...records.map(x=>Number(x.stopIndex??startIndex))):startIndex;
  const rows=[];
+ const actualTime=ts=>ts?new Date(ts).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—";
  for(let i=startIndex;i<=lastIndex;i++){
-  if(i===startIndex){rows.push({name:t.stops?.[i]||"Fermata iniziale",time:new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"}),leg:"—",elapsed:"00:00:00",start:true});continue;}
+  const planned=t.scheduledTimes?.[i]||"";
+  if(i===startIndex){const diff=delayMinutes(t,i,t.startedAt);rows.push({name:t.stops?.[i]||"Fermata iniziale",planned:planned||"—",actual:actualTime(t.startedAt),delay:diff===null?"—":delayLabel(diff),leg:"—",elapsed:"00:00:00",start:true});continue;}
   const rec=recorded.get(i);
-  if(rec){rows.push({name:rec.stop||t.stops?.[i]||`Fermata ${i+1}`,time:new Date(rec.at).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"}),leg:fmt(rec.legMs??0),elapsed:fmt(rec.elapsedMs??(rec.at-t.startedAt))});}
-  else rows.push({name:t.stops?.[i]||`Fermata ${i+1}`,time:"—",leg:"—",elapsed:"—",skipped:true});
+  if(rec){const diff=rec.delayMin??delayMinutes(t,i,rec.at);rows.push({name:rec.stop||t.stops?.[i]||`Fermata ${i+1}`,planned:planned||rec.plannedTime||"—",actual:actualTime(rec.at),delay:diff===null?"—":delayLabel(diff),leg:fmt(rec.legMs??0),elapsed:fmt(rec.elapsedMs??(rec.at-t.startedAt))});}
+  else rows.push({name:t.stops?.[i]||`Fermata ${i+1}`,planned:planned||"—",actual:"—",delay:"—",leg:"—",elapsed:"—",skipped:true});
  }
  const escPdf=esc, date=new Date(t.startedAt).toLocaleDateString("it-IT",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
  const duration=fmt(t.durationMs??((t.endedAt||t.startedAt)-t.startedAt));
- const tableRows=rows.map(r=>`<tr class="${r.start?"start-row":""} ${r.skipped?"skipped-row":""}"><td>${escPdf(r.name)}${r.start?'<span class="tag">PARTENZA</span>':r.skipped?'<span class="tag">SALTATA</span>':''}</td><td class="time">${r.time}</td><td class="time">${r.leg}</td><td class="time">${r.elapsed}</td></tr>`).join("");
+ const tableRows=rows.map(r=>`<tr class="${r.start?"start-row":""} ${r.skipped?"skipped-row":""}"><td>${escPdf(r.name)}${r.start?'<span class="tag">PARTENZA</span>':r.skipped?'<span class="tag">SALTATA</span>':''}</td><td class="time">${escPdf(r.planned)}</td><td class="time">${escPdf(r.actual)}${r.delay!=="—"?`<span class="delay-print"> · ${escPdf(r.delay)}</span>`:""}</td><td class="time">${r.leg}</td><td class="time">${r.elapsed}</td></tr>`).join("");
  const popup=window.open("","_blank");
  if(!popup){alert("Il browser ha bloccato la finestra del PDF. Consenti i popup per TempoCorsa e riprova.");return;}
  popup.document.open();popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TempoCorsa - ${escPdf(t.routeName||"Corsa")}</title><style>
@@ -555,12 +647,12 @@ function printTripPdf(tripId){
  .header{display:block;width:100%;margin:0;background:#173f6b;color:#fff;padding:18px 22px;border-radius:10px 10px 0 0}.brand{font-size:23px;font-weight:800;letter-spacing:-.5px}.brand small{font-size:10px;font-weight:500;opacity:.8;letter-spacing:1px;display:block;margin-top:3px}
  .accent{display:block;width:100%;height:5px;background:#dceaf5;margin:0 0 20px}.route{display:block;width:100%;font-size:20px;font-weight:800;color:#173f6b;margin:0 0 5px}.route-description{display:block;width:100%;font-size:11px;color:#526779;line-height:1.45;margin:0 0 12px;overflow-wrap:anywhere}.date{display:block;width:100%;font-size:11px;color:#526779;margin-bottom:17px}
  .meta{display:grid;width:100%;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}.meta-item{border:1px solid #dce5ed;border-radius:8px;padding:10px;background:#f5f8fb;min-height:44px}.meta-item label{display:block;color:#526779;text-transform:uppercase;font-size:8px;font-weight:700;letter-spacing:.5px;margin-bottom:5px}.meta-item strong{font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:700}
- h2{width:100%;font-size:13px;color:#173f6b;margin:18px 0 8px}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th{background:#173f6b;color:#fff;text-align:left;padding:9px 7px;font-size:9px}td{padding:8px 7px;border-bottom:1px solid #dce5ed;vertical-align:top;overflow-wrap:anywhere}th:first-child,td:first-child{width:43%}th:nth-child(2){width:19%}th:nth-child(3){width:19%}th:nth-child(4){width:19%}.time{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}.start-row{background:#e7f2fb;font-weight:700}.skipped-row{color:#65798a;background:#fafbfd}.tag{display:inline-block;margin-left:5px;font-size:7px;letter-spacing:.4px;background:#dceaf5;color:#18334d;border-radius:4px;padding:2px 4px;white-space:nowrap}.notes{display:block;width:100%;border-left:3px solid #173f6b;background:#f5f8fb;padding:10px 12px;border-radius:0 7px 7px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}.foot{display:flex;width:100%;margin-top:20px;padding-top:8px;border-top:1px solid #dce5ed;color:#526779;font-size:8px;justify-content:space-between}
+ h2{width:100%;font-size:13px;color:#173f6b;margin:18px 0 8px}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th{background:#173f6b;color:#fff;text-align:left;padding:9px 7px;font-size:9px}td{padding:8px 7px;border-bottom:1px solid #dce5ed;vertical-align:top;overflow-wrap:anywhere}th:first-child,td:first-child{width:34%}th:nth-child(2){width:13%}th:nth-child(3){width:19%}th:nth-child(4){width:17%}th:nth-child(5){width:17%}.delay-print{font-weight:800;color:#a3471e;font-size:9px;white-space:nowrap}.time{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}.start-row{background:#e7f2fb;font-weight:700}.skipped-row{color:#65798a;background:#fafbfd}.tag{display:inline-block;margin-left:5px;font-size:7px;letter-spacing:.4px;background:#dceaf5;color:#18334d;border-radius:4px;padding:2px 4px;white-space:nowrap}.notes{display:block;width:100%;border-left:3px solid #173f6b;background:#f5f8fb;padding:10px 12px;border-radius:0 7px 7px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}.foot{display:flex;width:100%;margin-top:20px;padding-top:8px;border-top:1px solid #dce5ed;color:#526779;font-size:8px;justify-content:space-between}
  .print-hint{margin:0 0 12px;color:#526779;font-size:10px}@media print{.print-hint{display:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.header,.accent,th,.start-row,.meta-item,.notes{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
  </style></head><body><div class="header"><div class="brand">TempoCorsa<small>RESOCONTO DEL RILEVAMENTO</small></div></div><div class="accent"></div><p class="print-hint">Nella finestra di stampa seleziona “Salva come PDF”.</p>
- <h1 class="route">${escPdf(line?.name||"")} ${escPdf(t.routeName||route?.name||"Corsa")}</h1><div class="date">Registrazione del ${escPdf(date)} · ${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} – ${new Date(t.endedAt||t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</div>
+ <h1 class="route">${escPdf(line?.name||"")} ${escPdf(t.routeName||route?.name||"Corsa")}</h1>${route?.code?`<div class="route-description">${escPdf(route.code)}</div>`:""}<div class="date">Registrazione del ${escPdf(date)} · ${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} – ${new Date(t.endedAt||t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</div>
  <div class="meta"><div class="meta-item"><label>Veletta</label><strong>${escPdf(t.veletta||"—")}</strong></div><div class="meta-item"><label>Veicolo</label><strong>${escPdf(t.vehicle||"—")}</strong></div><div class="meta-item"><label>Durata rilevamento</label><strong>${duration}</strong></div><div class="meta-item"><label>Fermate registrate</label><strong>${records.length+1}</strong></div></div>
- ${t.notes?`<h2>Note</h2><div class="notes">${escPdf(t.notes)}</div>`:""}<h2>Cronologia fermate</h2><table><thead><tr><th>Fermata</th><th>Ora fermata</th><th>Tempo dalla fermata precedente</th><th>Tempo dalla partenza</th></tr></thead><tbody>${tableRows}</tbody></table>
+ ${t.notes?`<h2>Note</h2><div class="notes">${escPdf(t.notes)}</div>`:""}<h2>Cronologia fermate</h2><table><thead><tr><th>Fermata</th><th>Orario previsto</th><th>Orario effettivo · scarto</th><th>Tempo dal precedente</th><th>Tempo dalla partenza</th></tr></thead><tbody>${tableRows}</tbody></table>
  <div class="foot"><span>TempoCorsa · Registra, misura e archivia i tempi delle tue corse</span><span>Borboni Alex © Copyright 2026</span></div></body></html>`);
  popup.document.close();popup.focus();
  // Attende il rendering del documento prima di aprire la stampa.
