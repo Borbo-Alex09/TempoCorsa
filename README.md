@@ -4,7 +4,7 @@
 
 TempoCorsa è una Progressive Web App (PWA) pensata per cronometrare e tenere traccia dei tempi di percorrenza di linee e percorsi di trasporto pubblico.
 
-Permette di creare le proprie linee, inserire fermate personalizzate, avviare una corsa e registrare gli orari di passaggio alle singole fermate, calcolando automaticamente i tempi trascorsi.
+Permette di creare le proprie linee, inserire fermate personalizzate, configurare gli orari programmati delle corse e registrare gli orari di passaggio effettivi alle singole fermate, calcolando automaticamente i tempi trascorsi e gli eventuali anticipi o ritardi rispetto alla programmazione.
 
 L'applicazione è progettata per essere utilizzata anche **offline**, senza necessità di una connessione Internet durante la registrazione delle corse.
 
@@ -13,13 +13,16 @@ L'applicazione è progettata per essere utilizzata anche **offline**, senza nece
 - **Gestione delle linee:** crea, modifica ed elimina le tue linee, assegnando loro un nome e una descrizione.
 - **Gestione delle corse:** inserisci più corse per ogni linea, personalizzandone il nome e le informazioni.
 - **Fermate personalizzate:** aggiungi e modifica le fermate nell'ordine desiderato.
+- **Gestione degli orari programmati:** associa a ogni corsa uno o più orari di partenza, ciascuno con una tabella indipendente degli orari di passaggio previsti per tutte le fermate.
+- **Selezione dell'orario di partenza:** scegli l'orario programmato al momento dell'avvio della registrazione. Se è disponibile un solo orario, viene selezionato automaticamente.
 - **Cronometraggio:** avvia una corsa e registra il passaggio a ogni fermata.
 - **Calcolo automatico dei tempi:** visualizza il tempo trascorso dalla fermata precedente e dall'inizio della corsa.
+- **Monitoraggio di anticipi e ritardi:** confronta automaticamente l'orario di passaggio effettivo con quello programmato, mostrando lo scostamento in minuti (ad esempio `+10'` per un ritardo di 10 minuti e `-3'` per un anticipo di 3 minuti).
 - **Partenza da una fermata intermedia:** puoi iniziare la registrazione anche da una fermata diversa dal capolinea.
 - **Gestione delle fermate saltate:** puoi avanzare manualmente alla fermata successiva senza azzerare il cronometro.
-- **Archivio delle corse:** conserva le corse terminate e consulta successivamente i dati registrati.
+- **Archivio delle corse:** conserva le corse terminate e consulta successivamente i dati registrati, compresi gli orari programmati ed effettivi e i relativi scostamenti.
 - **Informazioni aggiuntive:** associa a ogni registrazione informazioni come veicolo, veletta e annotazioni.
-- **Esportazione PDF:** genera un riepilogo della corsa con i dati principali e la tabella delle fermate.
+- **Esportazione PDF:** genera un riepilogo della corsa con i dati principali, la tabella delle fermate, gli orari programmati, gli orari effettivi e gli eventuali anticipi o ritardi.
 - **Backup dei dati:** esporta i dati dell'applicazione in formato JSON.
 
 ## Come funziona
@@ -27,9 +30,10 @@ L'applicazione è progettata per essere utilizzata anche **offline**, senza nece
 1. **Crea una linea**, assegnandole un codice o un nome e, se necessario, una descrizione del percorso.
 2. **Inserisci una o più corse** associate alla linea.
 3. **Aggiungi le fermate** nell'ordine in cui vengono percorse.
-4. **Avvia una registrazione**, scegliendo se partire dal capolinea oppure da una fermata intermedia.
-5. **Registra le fermate** durante il percorso: TempoCorsa calcolerà automaticamente gli intervalli di tempo.
-6. **Termina la corsa** e ritrova tutti i dati nell'archivio, dove potrai consultare le informazioni ed esportare un PDF.
+4. **Configura gli orari programmati**, inserendo uno o più orari di partenza e specificando, per ciascuno, gli orari di passaggio previsti alle singole fermate.
+5. **Avvia una registrazione**, scegliendo l'orario di partenza programmato e indicando se partire dal capolinea oppure da una fermata intermedia.
+6. **Registra le fermate** durante il percorso: TempoCorsa calcolerà automaticamente gli intervalli di tempo e confronterà gli orari effettivi con quelli programmati.
+7. **Termina la corsa** e ritrova tutti i dati nell'archivio, dove potrai consultare le informazioni ed esportare un PDF.
 
 ## Installazione e utilizzo
 
@@ -43,7 +47,7 @@ TempoCorsa è una Progressive Web App: non richiede un'installazione tradizional
 
 TempoCorsa è progettata per funzionare anche senza connessione Internet, grazie alle funzionalità PWA e alla memorizzazione locale dei dati.
 
-Le linee, le corse e le registrazioni vengono conservate sul dispositivo, nel browser utilizzato.
+Le linee, le corse, gli orari programmati e le registrazioni vengono conservati sul dispositivo, nel browser utilizzato.
 
 I dati non vengono sincronizzati automaticamente con un server o con altri dispositivi.
 
@@ -51,9 +55,9 @@ I dati non vengono sincronizzati automaticamente con un server o con altri dispo
 
 ## A chi è rivolta?
 
-TempoCorsa è pensata per chi desidera raccogliere dati sui tempi di percorrenza dei mezzi pubblici, effettuare rilevazioni durante i viaggi e conservare uno storico delle proprie registrazioni.
+TempoCorsa è pensata per chi desidera raccogliere dati sui tempi di percorrenza dei mezzi pubblici, effettuare rilevazioni durante i viaggi, confrontare i tempi effettivi con quelli programmati e conservare uno storico delle proprie registrazioni.
 
-Può essere utilizzata, ad esempio, da appassionati di trasporto pubblico, conducenti e persone interessate ad analizzare i tempi effettivi di percorrenza.
+Può essere utilizzata, ad esempio, da appassionati di trasporto pubblico, conducenti e persone interessate ad analizzare la puntualità e i tempi effettivi di percorrenza.
 
 ## Tecnologie
 
@@ -72,4 +76,4 @@ TempoCorsa · Copyright 2026
 
 ---
 
-*TempoCorsa è un progetto indipendente. Non è un servizio ufficiale di aziende di trasporto pubblico e non fornisce orari programmati, informazioni in tempo reale o indicazioni di viaggio.*
+*TempoCorsa è un progetto indipendente. Non è un servizio ufficiale di aziende di trasporto pubblico e non fornisce orari programmati, informazioni in tempo reale o indicazioni di viaggio. Gli orari programmati devono essere inseriti manualmente dall'utente.*
