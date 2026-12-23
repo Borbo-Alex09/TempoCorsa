@@ -16,6 +16,11 @@ L'applicazione è progettata per essere utilizzata anche **offline**, senza nece
 - **Fermate personalizzate:** aggiungi e modifica le fermate nell'ordine desiderato.
 - **Gestione degli orari programmati:** associa a ogni corsa uno o più orari di partenza, ciascuno con una tabella indipendente degli orari di passaggio previsti per tutte le fermate.
 - **Associazione degli orari alle fermate:** gli orari programmati rimangono associati alle rispettive fermate anche quando queste vengono aggiunte, spostate o eliminate.
+- **Classificazione delle partenze:** assegna a ogni singola partenza una categoria di servizio: SCO (scolastico), VSCO (extrascolastico), FEST (festivo) oppure FER (feriale valido sia in periodo scolastico sia extrascolastico).
+- **Filtro per tipo di giornata:** seleziona la giornata di riferimento tra SCO, VSCO e FEST per visualizzare le partenze compatibili con il servizio desiderato.
+- **Selezione persistente della giornata:** il tipo di giornata selezionato viene salvato sul dispositivo e mantenuto anche dopo aver chiuso e riaperto l'applicazione.
+- **Gestione indipendente delle categorie:** puoi aggiungere o modificare una partenza di qualsiasi categoria, indipendentemente dal filtro attualmente selezionato.
+- **Visualizzazione delle partenze compatibili:** una corsa viene mostrata quando contiene almeno una partenza valida per il tipo di giornata selezionato. All'interno della corsa vengono visualizzate solamente le partenze compatibili.
 - **Selezione dell'orario di partenza:** scegli l'orario programmato al momento dell'avvio della registrazione. Se è disponibile un solo orario, viene selezionato automaticamente.
 - **Cronometraggio:** avvia una corsa e registra il passaggio a ogni fermata.
 - **Calcolo automatico dei tempi:** visualizza il tempo trascorso dalla fermata precedente e dall'inizio della corsa.
@@ -35,11 +40,29 @@ L'applicazione è progettata per essere utilizzata anche **offline**, senza nece
 2. **Inserisci una o più corse** associate alla linea.
 3. **Aggiungi le fermate** nell'ordine in cui vengono percorse.
 4. **Configura gli orari programmati**, inserendo uno o più orari di partenza e specificando, per ciascuno, gli orari di passaggio previsti alle singole fermate.
-5. **Avvia una registrazione**, scegliendo l'orario di partenza programmato e indicando se partire dal capolinea oppure da una fermata intermedia.
-6. **Registra le fermate** durante il percorso: TempoCorsa calcolerà automaticamente gli intervalli di tempo e confronterà gli orari effettivi con quelli programmati.
-7. **Termina la corsa** e ritrova tutti i dati nell'archivio, dove potrai consultare le informazioni ed esportare un PDF.
+5. **Assegna una categoria a ogni partenza**, scegliendo tra SCO, VSCO, FEST e FER.
+6. **Seleziona il tipo di giornata** desiderato: SCO, VSCO oppure FEST. TempoCorsa mostrerà automaticamente le partenze compatibili.
+7. **Avvia una registrazione**, scegliendo l'orario di partenza programmato e indicando se partire dal capolinea oppure da una fermata intermedia.
+8. **Registra le fermate** durante il percorso: TempoCorsa calcolerà automaticamente gli intervalli di tempo e confronterà gli orari effettivi con quelli programmati.
+9. **Termina la corsa** e ritrova tutti i dati nell'archivio, dove potrai consultare le informazioni ed esportare un PDF.
 
 ## Cronologia delle versioni
+
+### V8 – Introduzione delle categorie di servizio
+
+La versione 8 introduce la classificazione delle singole partenze in base alla tipologia di servizio e un sistema di filtraggio delle corse in funzione del tipo di giornata.
+
+- Introduzione delle categorie SCO (scolastico), VSCO (extrascolastico), FEST (festivo) e FER (feriale valido sia in periodo scolastico sia extrascolastico).
+- Possibilità di assegnare una categoria indipendente a ogni singola partenza, senza vincolare l'intera corsa a un unico tipo di servizio.
+- Introduzione del selettore del tipo di giornata, con le opzioni SCO, VSCO e FEST.
+- Visualizzazione automatica delle partenze compatibili con la giornata selezionata:
+  - **SCO:** partenze SCO e FER.
+  - **VSCO:** partenze VSCO e FER.
+  - **FEST:** partenze FEST.
+- Possibilità di aggiungere partenze appartenenti a categorie differenti indipendentemente dalla giornata attualmente selezionata.
+- Memorizzazione della giornata selezionata sul dispositivo, mantenendo l'impostazione anche dopo la chiusura dell'applicazione.
+- Mantenimento dell'archivio delle registrazioni indipendentemente dal filtro attivo.
+- Compatibilità con i dati delle versioni precedenti: le partenze già presenti vengono considerate di tipo FER, così da rimanere disponibili sia in periodo scolastico sia extrascolastico.
 
 ### V7 – Miglioramenti alla gestione delle corse e degli orari
 
