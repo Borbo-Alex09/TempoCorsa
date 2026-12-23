@@ -12,12 +12,16 @@ L'applicazione è progettata per essere utilizzata anche **offline**, senza nece
 
 - **Gestione delle linee:** crea, modifica ed elimina le tue linee, assegnando loro un nome e una descrizione.
 - **Gestione delle corse:** inserisci più corse per ogni linea, personalizzandone il nome e le informazioni.
+- **Fermata di partenza:** visualizza direttamente nell'elenco delle corse la prima fermata di ciascun percorso, per distinguere facilmente corse con lo stesso nome e descrizione ma con punti di partenza differenti.
 - **Fermate personalizzate:** aggiungi e modifica le fermate nell'ordine desiderato.
 - **Gestione degli orari programmati:** associa a ogni corsa uno o più orari di partenza, ciascuno con una tabella indipendente degli orari di passaggio previsti per tutte le fermate.
+- **Associazione degli orari alle fermate:** gli orari programmati rimangono associati alle rispettive fermate anche quando queste vengono aggiunte, spostate o eliminate.
 - **Selezione dell'orario di partenza:** scegli l'orario programmato al momento dell'avvio della registrazione. Se è disponibile un solo orario, viene selezionato automaticamente.
 - **Cronometraggio:** avvia una corsa e registra il passaggio a ogni fermata.
 - **Calcolo automatico dei tempi:** visualizza il tempo trascorso dalla fermata precedente e dall'inizio della corsa.
 - **Monitoraggio di anticipi e ritardi:** confronta automaticamente l'orario di passaggio effettivo con quello programmato, mostrando lo scostamento in minuti (ad esempio `+10'` per un ritardo di 10 minuti e `-3'` per un anticipo di 3 minuti).
+- **Visualizzazione degli scostamenti:** anticipi e ritardi sono riportati in una posizione dedicata, allineata a destra rispetto all'elenco delle fermate, indipendentemente dalla lunghezza del nome della fermata.
+- **Indicatori cromatici:** i ritardi sono evidenziati in rosso, gli anticipi in verde e gli orari puntuali in grigio. La stessa distinzione è applicata anche nei PDF.
 - **Partenza da una fermata intermedia:** puoi iniziare la registrazione anche da una fermata diversa dal capolinea.
 - **Gestione delle fermate saltate:** puoi avanzare manualmente alla fermata successiva senza azzerare il cronometro.
 - **Archivio delle corse:** conserva le corse terminate e consulta successivamente i dati registrati, compresi gli orari programmati ed effettivi e i relativi scostamenti.
@@ -34,6 +38,31 @@ L'applicazione è progettata per essere utilizzata anche **offline**, senza nece
 5. **Avvia una registrazione**, scegliendo l'orario di partenza programmato e indicando se partire dal capolinea oppure da una fermata intermedia.
 6. **Registra le fermate** durante il percorso: TempoCorsa calcolerà automaticamente gli intervalli di tempo e confronterà gli orari effettivi con quelli programmati.
 7. **Termina la corsa** e ritrova tutti i dati nell'archivio, dove potrai consultare le informazioni ed esportare un PDF.
+
+## Cronologia delle versioni
+
+### V7 – Miglioramenti alla gestione delle corse e degli orari
+
+La versione 7 introduce una serie di miglioramenti alla gestione delle corse e alla visualizzazione degli scostamenti rispetto agli orari programmati.
+
+- Aggiunta della fermata di partenza nell'elenco delle corse, per identificare immediatamente il punto di origine di ciascun percorso.
+- Miglioramento della visualizzazione di anticipi e ritardi, ora allineati in una colonna dedicata in fondo all'elenco delle fermate.
+- Introduzione degli indicatori cromatici: ritardi in rosso, anticipi in verde e puntualità in grigio.
+- Applicazione della distinzione cromatica anche nei PDF esportati.
+- Correzione dell'associazione degli orari programmati alle fermate, evitando che l'inserimento, lo spostamento o l'eliminazione di una fermata modifichi erroneamente gli orari delle altre.
+- Miglioramenti generali alla leggibilità e alla gestione delle corse.
+
+### V6 – Introduzione degli orari programmati
+
+La versione 6 introduce la gestione degli orari programmati e il confronto automatico con gli orari effettivi registrati durante il percorso.
+
+- Possibilità di configurare più orari di partenza per ogni corsa.
+- Tabelle indipendenti degli orari programmati per ciascuna partenza.
+- Selezione automatica dell'orario quando ne è disponibile uno solo.
+- Confronto tra orari programmati ed effettivi.
+- Calcolo automatico degli anticipi e dei ritardi.
+- Archiviazione degli orari programmati, effettivi e dei relativi scostamenti.
+- Aggiornamento dell'esportazione PDF con le informazioni sugli orari programmati e sugli scostamenti.
 
 ## Installazione e utilizzo
 
