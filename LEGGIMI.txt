@@ -35,3 +35,8 @@ Nella modifica di ogni corsa è possibile configurare uno o più orari di parten
 - Ogni corsa mostra nell'elenco la propria fermata di partenza.
 - Gli orari programmati sono associati a un identificativo stabile della fermata: inserendo una nuova fermata nel mezzo del percorso, gli orari delle fermate successive restano associati a quelle corrette. Anche lo spostamento o la rinomina di una fermata conserva gli orari quando è possibile riconoscerla.
 - I dati V6 vengono convertiti automaticamente al primo avvio della V7: le tabelle degli orari programmati esistenti vengono mantenute. Non è necessario reinserirle.
+
+
+Correzioni V7.1:
+- Corretta la gestione degli a capo nell'elenco e nell'editor delle fermate.
+- Corretta la verifica degli orari programmati all'avvio, compatibilmente con la nuova struttura basata sugli identificativi delle fermate.

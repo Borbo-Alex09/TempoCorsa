@@ -400,7 +400,7 @@ function showEditor(id=null){
  document.getElementById("editorTitle").textContent=r?"Modifica corsa":"Nuova corsa";
  document.getElementById("routeName").value=r?.name||"";
  document.getElementById("routeCode").value=r?.code||"";
- document.getElementById("stopInput").value=r?.stops.join("\\n")||"";
+ document.getElementById("stopInput").value=r?.stops.join("\n")||"";
  editingStopNames=[...(r?.stops||[])];
  editingStopIds=[...(r?.stopIds||[])];
  if(editingStopIds.length!==editingStopNames.length)editingStopIds=editingStopNames.map(()=>crypto.randomUUID());
@@ -413,7 +413,7 @@ function renderDepartureEditor(departures){
  host.innerHTML=(departures||[]).map((d,i)=>departureEditorCard(d,i)).join("")||'<p class="sub" id="noDepartures">Nessun orario programmato inserito. Puoi aggiungerlo con il pulsante qui sopra.</p>';
 }
 function departureEditorCard(d,i){
- const stops=document.getElementById("stopInput").value.split("\\n").map(s=>s.trim()).filter(Boolean);
+ const stops=document.getElementById("stopInput").value.split("\n").map(s=>s.trim()).filter(Boolean);
  const values=d.stopTimesById&&typeof d.stopTimesById==="object"?d.stopTimesById:{};
  return `<div class="departure-card" data-departure-index="${i}"><div class="departure-head"><label>Partenza <input type="time" class="departure-time" value="${esc(d.time||"")}" aria-label="Orario di partenza ${i+1}"></label><button class="danger small" type="button" onclick="removeDepartureEditor(${i})">Rimuovi</button></div>${stops.map((s,j)=>{const stopId=editingStopIds[j];return `<div class="departure-stop-row"><label for="dep_${i}_${j}">${j+1}. ${esc(s)}</label><input id="dep_${i}_${j}" class="departure-stop-time" data-stop-id="${esc(stopId)}" type="time" value="${esc(values[stopId]||"")}" aria-label="Orario di passaggio ${esc(s)}"></div>`;}).join("")||'<p class="sub">Inserisci prima le fermate della corsa.</p>'}</div>`;
 }
@@ -440,7 +440,7 @@ function reconcileStopIds(oldNames,oldIds,newNames){
 }
 function refreshDepartureEditor(){
  const current=readDepartureEditor();
- const newNames=document.getElementById("stopInput").value.split("\\n").map(s=>s.trim()).filter(Boolean);
+ const newNames=document.getElementById("stopInput").value.split("\n").map(s=>s.trim()).filter(Boolean);
  const newIds=reconcileStopIds(editingStopNames,editingStopIds,newNames);
  const updated=current.map(d=>{
   const mapped={};
@@ -460,7 +460,7 @@ function removeDepartureEditor(index){
 }
 function saveRoute(){
  const name=document.getElementById("routeName").value.trim();
- const stops=document.getElementById("stopInput").value.split("\\n").map(s=>s.trim()).filter(Boolean);
+ const stops=document.getElementById("stopInput").value.split("\n").map(s=>s.trim()).filter(Boolean);
  if(!name){alert("Inserisci il nome della corsa.");return;}
  if(!stops.length){alert("Inserisci almeno una fermata.");return;}
  const code=document.getElementById("routeCode").value.trim();
@@ -514,7 +514,7 @@ function confirmStartTrip(){
  const departures=Array.isArray(r?.departures)?r.departures.filter(d=>d.time):[];
  const depIndex=Number(document.getElementById("departureSelect").value);
  const departure=depIndex>=0?departures[depIndex]:null;
- if(departure && departure.stopTimes.some(t=>!t)){
+ if(departure && r.stopIds.some(id=>!departure.stopTimesById?.[id])){
   if(!confirm("Alcuni orari di passaggio non sono compilati. Vuoi avviare comunque la corsa?"))return;
  }
  closeStartChooser();startTripAt(index,departure);
