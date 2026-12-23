@@ -141,8 +141,12 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
   .topline .primary { padding:11px 12px; font-size:13px; }
 }
 
+.day-filter-card{margin:14px 0;padding:14px 16px}
+.day-filter-card select,.departure-type{width:100%;border:1px solid var(--line);background:var(--surface-soft);color:var(--text);padding:11px 12px;border-radius:10px;font:inherit}
+.departure-type-wrap{min-width:145px;flex:1}
+.departure-type-wrap label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
 .departure-card{border:1px solid #dce5ed;border-radius:10px;padding:12px;margin-top:10px;background:#fff}
-.departure-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.departure-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .departure-head input{max-width:145px;font-weight:700}
 .departure-stop-row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #edf1f5}
 .departure-stop-row label{font-size:13px;line-height:1.3}
@@ -176,6 +180,10 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
     <button class="back" onclick="showLines()">← Le tue linee</button>
     <div class="topline"><div><h2 id="lineRoutesTitle">Le tue corse</h2><p class="sub">Corse e percorsi appartenenti a questa linea.</p></div><button class="primary" onclick="showEditor()">＋ Nuova corsa</button></div>
     <div id="activeTripBannerHome"></div>
+    <div class="card day-filter-card">
+      <div class="field" style="margin:0"><label for="dayTypeSelect">Tipo giornata</label><select id="dayTypeSelect" onchange="setDayType(this.value)"><option value="SCO">SCO · Periodo scolastico</option><option value="VSCO">VSCO · Periodo extrascolastico</option><option value="FEST">FEST · Festivo</option></select></div>
+      <p class="sub" style="margin:8px 0 0">La selezione viene salvata automaticamente e rimane attiva anche quando riapri l'app.</p>
+    </div>
     <div id="routeList"></div>
     <div class="card">
       <h3>💾 I tuoi dati</h3>
@@ -283,6 +291,9 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
 <script>
 const KEY = "tempocorsa_data_v1";
 const ACTIVE_KEY = "tempocorsa_active_trip_v1";
+const DAY_TYPE_KEY = "tempocorsa_day_type_v1";
+const DAY_TYPES = ["SCO","VSCO","FEST"];
+let currentDayType = loadDayType();
 const demoStops = [
   "Monticelli – Via IV Novembre cimitero",
   "Monticelli – località Torre",
@@ -309,6 +320,7 @@ function normalizeData(saved){
   }
   if(!Array.isArray(r.departures))r.departures=[];
   r.departures.forEach(d=>{
+   if(!DAY_TYPES.includes(d.serviceType)) d.serviceType="FER";
    if(!d.stopTimesById||typeof d.stopTimesById!=="object"||Array.isArray(d.stopTimesById)){
     const mapped={};
     r.stopIds.forEach((id,i)=>{mapped[id]=Array.isArray(d.stopTimes)?(d.stopTimes[i]||""):"";});
@@ -333,6 +345,9 @@ function loadData() {
  } catch(e) {}
  return normalizeData({routes:[{id:crypto.randomUUID(),name:"L129 – Ome / Rodengo",code:"Esempio modificabile · direzione OME P.za Moro",stops:demoStops}],trips:[],lines:[]});
 }
+function loadDayType(){const saved=localStorage.getItem(DAY_TYPE_KEY);return DAY_TYPES.includes(saved)?saved:"SCO";}
+function setDayType(type){if(!DAY_TYPES.includes(type))return;currentDayType=type;localStorage.setItem(DAY_TYPE_KEY,type);renderRoutes();}
+function departureVisible(departure){const type=DAY_TYPES.includes(departure?.serviceType)?departure.serviceType:"FER";return currentDayType==="FEST"?type==="FEST":type===currentDayType||type==="FER";}
 function persist(){ localStorage.setItem(KEY, JSON.stringify(data)); }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function show(id){ ["lines","home","editor","detail","running","result","archive","archiveDetail"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id)); }
@@ -389,11 +404,12 @@ function editLine(id){
  if(data.lines.some(l=>l.id!==id&&l.name.toLowerCase()===clean.toLowerCase())){alert("Esiste già una linea con questo nome.");return;}
  line.name=clean;persist();renderLines();
 }
-function openLine(id){currentLineId=id;const line=data.lines.find(l=>l.id===id);if(!line)return;document.getElementById("lineRoutesTitle").textContent=`Le tue corse · ${line.name}`;show("home");renderActiveTripBanner();renderRoutes();}
+function openLine(id){currentLineId=id;const line=data.lines.find(l=>l.id===id);if(!line)return;document.getElementById("lineRoutesTitle").textContent=`Le tue corse · ${line.name}`;document.getElementById("dayTypeSelect").value=currentDayType;show("home");renderActiveTripBanner();renderRoutes();}
 function renderRoutes(){
- const el=document.getElementById("routeList");const routes=data.routes.filter(r=>r.lineId===currentLineId).sort((a,b)=>a.name.localeCompare(b.name,"it",{numeric:true,sensitivity:"base"}));
+ const el=document.getElementById("routeList");
+ const routes=data.routes.filter(r=>r.lineId===currentLineId).sort((a,b)=>a.name.localeCompare(b.name,"it",{numeric:true,sensitivity:"base"}));
  if(!routes.length){el.innerHTML='<div class="card empty">Non hai ancora creato corse per questa linea. Premi “Nuova corsa” per aggiungerne una.</div>';return;}
- el.innerHTML=routes.map(r=>`<div class="card route-card" onclick="openRoute('${r.id}')"><div><div class="route-title">${esc(r.name)}</div><div class="route-meta">${r.code?esc(r.code)+" · ":""}${r.stops.length} fermate</div><div class="route-origin">Partenza: ${esc(r.stops?.[0]||"Non indicata")}</div></div><span class="pill">Apri →</span></div>`).join("");
+ el.innerHTML=routes.map(r=>{const allDepartures=(r.departures||[]).filter(d=>d.time);const departures=allDepartures.filter(departureVisible);const departureInfo=departures.length?`<div class="route-meta">Partenze (${currentDayType}): ${departures.map(d=>`${esc(d.time)} (${esc(d.serviceType||"FER")})`).join(" · ")}</div>`:allDepartures.length?`<div class="route-meta">Nessuna partenza ${currentDayType} · ${allDepartures.length} ${allDepartures.length===1?"altra partenza disponibile":"altre partenze disponibili"}</div>`:"";return `<div class="card route-card" onclick="openRoute('${r.id}')"><div><div class="route-title">${esc(r.name)}</div><div class="route-meta">${r.code?esc(r.code)+" · ":""}${r.stops.length} fermate</div><div class="route-origin">Partenza: ${esc(r.stops?.[0]||"Non indicata")}</div>${departureInfo}</div><span class="pill">Apri →</span></div>`;}).join("");
 }
 function showEditor(id=null){
  editingId=id; const r=id?data.routes.find(x=>x.id===id):null;
@@ -415,11 +431,12 @@ function renderDepartureEditor(departures){
 function departureEditorCard(d,i){
  const stops=document.getElementById("stopInput").value.split("\n").map(s=>s.trim()).filter(Boolean);
  const values=d.stopTimesById&&typeof d.stopTimesById==="object"?d.stopTimesById:{};
- return `<div class="departure-card" data-departure-index="${i}"><div class="departure-head"><label>Partenza <input type="time" class="departure-time" value="${esc(d.time||"")}" aria-label="Orario di partenza ${i+1}"></label><button class="danger small" type="button" onclick="removeDepartureEditor(${i})">Rimuovi</button></div>${stops.map((s,j)=>{const stopId=editingStopIds[j];return `<div class="departure-stop-row"><label for="dep_${i}_${j}">${j+1}. ${esc(s)}</label><input id="dep_${i}_${j}" class="departure-stop-time" data-stop-id="${esc(stopId)}" type="time" value="${esc(values[stopId]||"")}" aria-label="Orario di passaggio ${esc(s)}"></div>`;}).join("")||'<p class="sub">Inserisci prima le fermate della corsa.</p>'}</div>`;
+ return `<div class="departure-card" data-departure-index="${i}"><div class="departure-head"><label>Partenza <input type="time" class="departure-time" value="${esc(d.time||"")}" aria-label="Orario di partenza ${i+1}"></label><div class="departure-type-wrap"><label for="departure_type_${i}">Tipo di servizio</label><select id="departure_type_${i}" class="departure-type"><option value="SCO" ${(d.serviceType||"FER")==="SCO"?"selected":""}>SCO</option><option value="VSCO" ${(d.serviceType||"FER")==="VSCO"?"selected":""}>VSCO</option><option value="FEST" ${(d.serviceType||"FER")==="FEST"?"selected":""}>FEST</option><option value="FER" ${(d.serviceType||"FER")==="FER"?"selected":""}>FER</option></select></div><button class="danger small" type="button" onclick="removeDepartureEditor(${i})">Rimuovi</button></div>${stops.map((s,j)=>{const stopId=editingStopIds[j];return `<div class="departure-stop-row"><label for="dep_${i}_${j}">${j+1}. ${esc(s)}</label><input id="dep_${i}_${j}" class="departure-stop-time" data-stop-id="${esc(stopId)}" type="time" value="${esc(values[stopId]||"")}" aria-label="Orario di passaggio ${esc(s)}"></div>`;}).join("")||'<p class="sub">Inserisci prima le fermate della corsa.</p>'}</div>`;
 }
 function readDepartureEditor(){
  return [...document.querySelectorAll("#departureEditor .departure-card")].map(card=>({
   time:card.querySelector(".departure-time").value,
+  serviceType:card.querySelector(".departure-type")?.value||"FER",
   stopTimesById:Object.fromEntries([...card.querySelectorAll(".departure-stop-time")].map(input=>[input.dataset.stopId,input.value]))
  }));
 }
@@ -445,14 +462,14 @@ function refreshDepartureEditor(){
  const updated=current.map(d=>{
   const mapped={};
   newIds.forEach(id=>{mapped[id]=d.stopTimesById[id]||"";});
-  return {time:d.time,stopTimesById:mapped};
+  return {time:d.time,serviceType:d.serviceType||"FER",stopTimesById:mapped};
  });
  editingStopNames=newNames;
  editingStopIds=newIds;
  renderDepartureEditor(updated);
 }
 function addDepartureEditor(){
- const current=readDepartureEditor();current.push({time:"",stopTimesById:{}});renderDepartureEditor(current);
+ const current=readDepartureEditor();current.push({time:"",serviceType:currentDayType,stopTimesById:{}});renderDepartureEditor(current);
  const inputs=document.querySelectorAll("#departureEditor .departure-time");if(inputs.length)inputs[inputs.length-1].focus();
 }
 function removeDepartureEditor(index){
@@ -467,6 +484,7 @@ function saveRoute(){
  const stopIds=reconcileStopIds(editingStopNames,editingStopIds,stops);
  const departures=readDepartureEditor().filter(d=>d.time).map(d=>({
   time:d.time,
+  serviceType:DAY_TYPES.includes(d.serviceType)?d.serviceType:"FER",
   stopTimesById:Object.fromEntries(stopIds.map(id=>[id,d.stopTimesById[id]||""]))
  }));
  if(editingId){const r=data.routes.find(x=>x.id===editingId);r.name=name;r.code=code;r.stops=stops;r.stopIds=stopIds;r.departures=departures;}
@@ -501,9 +519,9 @@ function startTrip(){
  const select=document.getElementById("startStopSelect");
  select.innerHTML=r.stops.map((stop,i)=>`<option value="${i}">${i===0?"Capolinea · ":"Fermata "+(i+1)+" · "}${esc(stop)}</option>`).join("");
  select.value="0";
- const departures=Array.isArray(r.departures)?r.departures.filter(d=>d.time):[];
+ const departures=Array.isArray(r.departures)?r.departures.filter(d=>d.time&&departureVisible(d)):[];
  const depSelect=document.getElementById("departureSelect");
- depSelect.innerHTML=departures.length?departures.map((d,i)=>`<option value="${i}">${esc(d.time)}</option>`).join(""):'<option value="-1">Nessun orario programmato</option>';
+ depSelect.innerHTML=departures.length?departures.map((d,i)=>`<option value="${i}">${esc(d.time)} · ${esc(d.serviceType||"FER")}</option>`).join(""):'<option value="-1">Nessun orario programmato</option>';
  depSelect.disabled=departures.length<=1;
  document.getElementById("startChooser").classList.remove("hidden");
 }
@@ -511,7 +529,7 @@ function closeStartChooser(){document.getElementById("startChooser").classList.a
 function confirmStartTrip(){
  const index=Number(document.getElementById("startStopSelect").value);
  const r=data.routes.find(x=>x.id===currentRouteId);
- const departures=Array.isArray(r?.departures)?r.departures.filter(d=>d.time):[];
+ const departures=Array.isArray(r?.departures)?r.departures.filter(d=>d.time&&departureVisible(d)):[];
  const depIndex=Number(document.getElementById("departureSelect").value);
  const departure=depIndex>=0?departures[depIndex]:null;
  if(departure && r.stopIds.some(id=>!departure.stopTimesById?.[id])){
@@ -521,7 +539,7 @@ function confirmStartTrip(){
 }
 function startTripAt(startIndex,departure=null){
  const r=data.routes.find(x=>x.id===currentRouteId); if(!r||!Number.isInteger(startIndex)||startIndex<0||startIndex>=r.stops.length)return;
- activeTrip={id:crypto.randomUUID(),routeId:r.id,routeName:r.name,stops:[...r.stops],startedAt:Date.now(),startStopIndex:startIndex,scheduledDeparture:departure?.time||"",scheduledTimes:departure?r.stopIds.map(id=>departure.stopTimesById?.[id]||""):[],records:[],nextStopIndex:Math.min(startIndex+1,r.stops.length),vehicle:"",veletta:"",notes:"",finished:false}; saveActiveTrip();
+ activeTrip={id:crypto.randomUUID(),routeId:r.id,routeName:r.name,stops:[...r.stops],startedAt:Date.now(),startStopIndex:startIndex,scheduledDeparture:departure?.time||"",serviceType:departure?.serviceType||"",scheduledTimes:departure?r.stopIds.map(id=>departure.stopTimesById?.[id]||""):[],records:[],nextStopIndex:Math.min(startIndex+1,r.stops.length),vehicle:"",veletta:"",notes:"",finished:false}; saveActiveTrip();
  document.getElementById("startDate").textContent="Partenza: "+new Date(activeTrip.startedAt).toLocaleString("it-IT");
  document.querySelector(".origin-stop small").textContent=startIndex===0?"Partenza · capolinea":"Partenza · fermata scelta";
  document.getElementById("originStop").textContent=r.stops[startIndex]||"—";

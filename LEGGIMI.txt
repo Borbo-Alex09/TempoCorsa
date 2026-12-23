@@ -1,42 +1,87 @@
-# TempoCorsa V7 – versione installabile (PWA)
+# TempoCorsa V8 – applicazione installabile (PWA)
 
-Questa cartella contiene la versione installabile di TempoCorsa.
+TempoCorsa è una piccola applicazione personale per registrare i tempi di percorrenza delle corse degli autobus, organizzate per linea, percorso e fermata. Funziona anche offline dopo il primo caricamento online e conserva i dati sul dispositivo.
 
-## Come pubblicarla gratuitamente con GitHub Pages
-1. Crea un nuovo repository GitHub, ad esempio `tempocorsa`.
-2. Carica **tutti** i file e le cartelle di questa cartella mantenendo la struttura:
-   - `index.html`
-   - `manifest.webmanifest`
-   - `sw.js`
-   - `icons/icon-192.png`
-   - `icons/icon-512.png`
-3. Nel repository apri **Settings → Pages**.
-4. In **Build and deployment**, scegli **Deploy from a branch**, seleziona `main` e `/ (root)`, poi salva.
-5. Attendi la pubblicazione: GitHub mostrerà un indirizzo HTTPS del tipo `https://TUO-UTENTE.github.io/tempocorsa/`.
-6. Apri quell'indirizzo sul telefono Android con Chrome. Dal menu ⋮ scegli **Installa app** oppure **Aggiungi a schermata Home**.
+## Novità della versione V8 – categorie del servizio
 
-## Note importanti
-- Dopo aver aperto l'app una prima volta mentre sei online, i file dell'app vengono memorizzati per l'uso offline.
-- Linee, corse e rilevamenti restano nel deposito locale del browser/app sul telefono. Non cancellare i dati dell'app/browser.
-- L'esportazione JSON è consigliata come backup periodico.
-- Se chiudi o riapri l'app durante una corsa, all'avvio trovi un banner nella schermata “Le tue linee” per riprenderla. Puoi anche tornare all'elenco linee dalla schermata di registrazione: il rilevamento resta salvato e il tempo viene ricalcolato usando gli orari reali.
-- Mentre una corsa è in corso puoi consultare altre linee e corse, ma non puoi avviare un secondo rilevamento finché non hai ripreso o terminato quello attivo.
-- Ogni rilevamento può contenere anche le informazioni “Veicolo” e “Veletta”, modificabili dopo il completamento e dall'archivio.
-- Android può sospendere l'aggiornamento visivo mentre l'app è in background o lo schermo è spento. Il cronometro non perde il tempo: quando torni nell'app il display si aggiorna al valore corretto. Non è garantito che i numeri si aggiornino continuamente mentre l'app non è in primo piano.
-- La versione PWA usa lo stesso spazio dati del sito installato: evita di cancellare i dati del sito nelle impostazioni di Chrome.
+- Ogni singola partenza programmata può essere classificata come **SCO**, **VSCO**, **FEST** oppure **FER**. La categoria è indipendente per ciascun orario di partenza e viene salvata insieme alla relativa tabella degli orari programmati.
+- Nella pagina delle corse è disponibile il selettore **Tipo giornata**, con le opzioni SCO (periodo scolastico), VSCO (periodo extrascolastico) e FEST (festivo).
+- Il filtro mostra le partenze compatibili con la giornata selezionata:
+  - **SCO:** partenze SCO e FER;
+  - **VSCO:** partenze VSCO e FER;
+  - **FEST:** solo partenze FEST.
+- Le partenze di altre categorie possono essere aggiunte e modificate anche quando è selezionato un tipo di giornata differente. Per esempio, dalla pagina SCO è possibile aggiungere una partenza VSCO: resterà salvata e sarà proposta quando si seleziona VSCO.
+- Le corse restano raggiungibili anche se non hanno partenze compatibili con il filtro attuale, così da poterle modificare e aggiungere altri tipi di servizio. Nella schermata di avvio vengono proposte solo le partenze compatibili con il tipo di giornata selezionato.
+- Il tipo di giornata scelto viene salvato automaticamente sul dispositivo e rimane selezionato anche dopo la chiusura e la riapertura dell'app.
+- Le partenze già presenti nelle versioni precedenti, prive di categoria, vengono convertite automaticamente in **FER**: in questo modo restano disponibili sia in SCO sia in VSCO. Non è necessario reinserire gli orari.
+- L'archivio dei rilevamenti resta completo e indipendente dal filtro della giornata.
 
-\n## Funzione orari programmati e ritardi\n
-Nella modifica di ogni corsa è possibile configurare uno o più orari di partenza. Ogni partenza dispone di una tabella indipendente con l'orario previsto per ciascuna fermata. All'avvio del rilevamento viene selezionata automaticamente l'unica partenza disponibile oppure, se ne sono presenti più, viene chiesto quale utilizzare. Durante la registrazione vengono confrontati gli orari effettivi con quelli programmati e viene mostrato lo scarto in minuti (ad esempio +5' di ritardo o -2' di anticipo). Il PDF riporta orario previsto, orario effettivo e scarto. Gli orari programmati sono inclusi nei backup esportati.
+## Funzionalità principali
 
+- Creazione e gestione di linee, corse e relative fermate.
+- Modifica, rinomina ed eliminazione di linee e corse.
+- Visualizzazione della fermata di partenza di ogni corsa nell'elenco.
+- Inserimento di più orari programmati per la stessa corsa, ciascuno con una tabella indipendente degli orari previsti per le fermate.
+- Scelta della partenza programmata all'avvio del rilevamento, quando sono disponibili più orari compatibili.
+- Confronto tra orario previsto ed effettivo, con indicazione di ritardo, anticipo o puntualità.
+- Scarti temporali allineati sul lato destro dell'elenco fermate; colori distinti per ritardi, anticipi e puntualità.
+- Avvio del rilevamento dal capolinea o da una fermata intermedia; possibilità di saltare fermate e terminazione manuale o automatica all'ultima fermata.
+- Salvataggio dei rilevamenti nell'archivio, con informazioni su veicolo, veletta e note.
+- Esportazione del resoconto in PDF, con orari programmati, orari effettivi e scarti quando disponibili.
+- Esportazione e importazione dei dati in formato JSON per creare e ripristinare copie di sicurezza.
+- Ripresa di un rilevamento ancora in corso dopo la chiusura e la riapertura dell'app.
 
-## Novità della versione V7
-- Gli scarti sono allineati sul lato destro dell'elenco fermate, indipendentemente dalla lunghezza del nome.
-- I ritardi sono evidenziati in rosso, gli anticipi in verde e la puntualità in grigio, anche nel PDF.
-- Ogni corsa mostra nell'elenco la propria fermata di partenza.
-- Gli orari programmati sono associati a un identificativo stabile della fermata: inserendo una nuova fermata nel mezzo del percorso, gli orari delle fermate successive restano associati a quelle corrette. Anche lo spostamento o la rinomina di una fermata conserva gli orari quando è possibile riconoscerla.
-- I dati V6 vengono convertiti automaticamente al primo avvio della V7: le tabelle degli orari programmati esistenti vengono mantenute. Non è necessario reinserirle.
+## Come pubblicare con GitHub Pages
 
+1. Crea un repository GitHub (oppure utilizza quello già esistente).
+2. Carica tutti i file e le cartelle mantenendo la struttura: `index.html`, `manifest.webmanifest`, `sw.js`, `README.md`, `LEGGIMI.txt` e la cartella `icons/` con le due icone.
+3. Apri **Settings → Pages**.
+4. In **Build and deployment**, seleziona **Deploy from a branch**, scegli il branch `main` e la cartella `/ (root)`, quindi salva.
+5. Attendi la pubblicazione e apri l'indirizzo HTTPS fornito da GitHub Pages.
+6. Su Android, apri il sito con Chrome e dal menu ⋮ scegli **Installa app** oppure **Aggiungi a schermata Home**.
 
-Correzioni V7.1:
+## Utilizzo offline e conservazione dei dati
+
+- Dopo aver aperto l'app almeno una volta mentre sei online, i file necessari vengono memorizzati per l'utilizzo offline.
+- Linee, corse, orari programmati e rilevamenti sono conservati nello spazio locale del browser/app sul dispositivo.
+- Il tipo di giornata selezionato è salvato separatamente nelle impostazioni locali del dispositivo.
+- L'esportazione JSON è consigliata come backup periodico. Conserva il file di backup in un luogo sicuro.
+- La PWA e il sito aperto in Chrome utilizzano lo stesso spazio dati: evita di cancellare i dati del sito nelle impostazioni del browser.
+- Se chiudi o riapri l'app durante una corsa, nella schermata iniziale compare un avviso per riprendere il rilevamento. Il tempo viene ricalcolato usando gli orari reali.
+- Mentre una corsa è in corso puoi consultare altre linee e corse, ma non puoi avviare un secondo rilevamento finché quello attivo non viene ripreso o terminato.
+- Android può sospendere l'aggiornamento visivo quando l'app è in background o lo schermo è spento. Il cronometro non perde il tempo: tornando nell'app, il display si aggiorna al valore corretto. Non è garantito l'aggiornamento continuo del display in background.
+
+## Cronologia delle versioni
+
+### V8
+- Introdotte le categorie di servizio SCO, VSCO, FEST e FER per ogni singola partenza.
+- Aggiunto il filtro persistente Tipo giornata nella pagina delle corse.
+- Applicate le regole di compatibilità SCO/VSCO/FEST anche alla selezione della partenza nella schermata di avvio.
+- Aggiunta la migrazione automatica delle partenze precedenti alla categoria FER.
+- Aggiornata la cache del Service Worker per distribuire correttamente la nuova versione PWA.
+
+### V7.1
 - Corretta la gestione degli a capo nell'elenco e nell'editor delle fermate.
-- Corretta la verifica degli orari programmati all'avvio, compatibilmente con la nuova struttura basata sugli identificativi delle fermate.
+- Corretta la verifica degli orari programmati all'avvio, compatibilmente con la struttura basata sugli identificativi delle fermate.
+
+### V7
+- Gli scarti sono allineati sul lato destro dell'elenco fermate, indipendentemente dalla lunghezza del nome.
+- Ritardi in rosso, anticipi in verde e puntualità in grigio, anche nel PDF.
+- Ogni corsa mostra nell'elenco la propria fermata di partenza.
+- Gli orari programmati sono associati a un identificativo stabile della fermata: inserimenti, spostamenti e rinomine non spostano arbitrariamente gli orari delle altre fermate.
+
+### V6
+- Introdotti gli orari programmati per le partenze.
+- Ogni partenza dispone di una tabella indipendente con gli orari previsti per le fermate.
+- Durante il rilevamento vengono confrontati orari effettivi e programmati; il PDF riporta il confronto e gli scarti.
+
+## Tecnologie
+
+- HTML, CSS e JavaScript.
+- Progressive Web App (PWA) con Web App Manifest e Service Worker.
+- `localStorage` per la memorizzazione locale dei dati.
+- Esportazione dei resoconti in PDF tramite la funzione di stampa del browser.
+
+## Autore
+
+**Borboni Alex** · TempoCorsa · Copyright 2026
