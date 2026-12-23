@@ -66,6 +66,7 @@ button:disabled { opacity:.42; cursor:not-allowed; }
 .line-actions button { white-space:nowrap; }
 .route-title { font-weight:750; font-size:16px; }
 .route-meta { color:var(--muted); font-size:13px; margin-top:5px; }
+.route-origin { color:var(--site-primary); font-size:12px; font-weight:700; margin-top:5px; }
 .pill { font-size:11px; font-weight:700; padding:5px 8px; border-radius:20px; background:var(--site-secondary); color:var(--site-on-secondary); white-space:nowrap; }
 .hidden { display:none !important; }
 .field { display:grid; gap:6px; margin:12px 0; }
@@ -102,6 +103,8 @@ textarea { min-height:130px; resize:vertical; }
 .run-stop-item:last-child { border-bottom:0; }
 .run-stop-choice { flex:1; display:flex; align-items:center; gap:12px; width:100%; padding:13px 8px; border-radius:10px; text-align:left; background:transparent; color:var(--text); font-weight:450; }
 .run-stop-choice:disabled { opacity:1; cursor:default; }
+.run-stop-choice > .stop-label { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere; }
+.run-stop-choice > .delay-pill { margin-left:auto; flex:0 0 auto; align-self:center; }
 .run-stop-item.completed .run-stop-choice { color:var(--muted); }
 .run-stop-item.current .run-stop-choice { color:var(--text); font-weight:800; background:var(--surface-soft); }
 .run-stop-item.upcoming .run-stop-choice:active { background:var(--surface-soft); }
@@ -146,9 +149,10 @@ footer { max-width:850px; margin:0 auto; padding:0 16px 28px; color:var(--muted)
 .departure-stop-row input{padding:9px}
 .schedule-time{font-size:13px;color:#526779;font-weight:700;margin-right:5px}
 .delay-pill{display:inline-block;border-radius:20px;padding:4px 8px;font-size:12px;font-weight:800;white-space:nowrap;background:#e8f2e9;color:#23613a}
-.delay-pill.late{background:#fff0e8;color:#a3471e}
-.delay-pill.early{background:#e8f1fb;color:#245a91}
-.run-stop-choice{align-items:flex-start}
+.delay-pill.late{background:#fde8e8;color:#b42318}
+.delay-pill.early{background:#e6f4ea;color:#137333}
+.delay-pill.ontime{background:#eef1f4;color:#526779}
+.run-stop-choice{align-items:center}
 @media(max-width:420px){.departure-stop-row{grid-template-columns:minmax(0,1fr) 100px}.departure-head input{max-width:120px}}
 
 </style>
@@ -291,12 +295,26 @@ const demoStops = [
 ];
 let data = loadData();
 let currentRouteId = null, currentLineId = null, editingId = null, activeTrip = loadActiveTrip(), timerHandle = null;
+let editingStopNames = [], editingStopIds = [];
 function saveActiveTrip(){ if(activeTrip && !activeTrip.finished) localStorage.setItem(ACTIVE_KEY,JSON.stringify(activeTrip)); else localStorage.removeItem(ACTIVE_KEY); }
 function loadActiveTrip(){ try { const t=JSON.parse(localStorage.getItem(ACTIVE_KEY)); return t && !t.finished && t.startedAt ? t : null; } catch(e){ return null; } }
 function normalizeData(saved){
  if(!Array.isArray(saved.lines)) saved.lines=[];
  if(!Array.isArray(saved.routes)) saved.routes=[];
  saved.routes.forEach(r=>{
+  if(!Array.isArray(r.stops))r.stops=[];
+  r.stops=r.stops.map(s=>String(s));
+  if(!Array.isArray(r.stopIds)||r.stopIds.length!==r.stops.length){
+   r.stopIds=r.stops.map(()=>crypto.randomUUID());
+  }
+  if(!Array.isArray(r.departures))r.departures=[];
+  r.departures.forEach(d=>{
+   if(!d.stopTimesById||typeof d.stopTimesById!=="object"||Array.isArray(d.stopTimesById)){
+    const mapped={};
+    r.stopIds.forEach((id,i)=>{mapped[id]=Array.isArray(d.stopTimes)?(d.stopTimes[i]||""):"";});
+    d.stopTimesById=mapped;
+   }
+  });
   let line=saved.lines.find(x=>x.id===r.lineId);
   if(!line){
    const match=String(r.name||"").match(/^([A-Za-z]{1,3}\s?\d{1,4})\b/);
@@ -313,7 +331,7 @@ function loadData() {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved && Array.isArray(saved.routes) && Array.isArray(saved.trips)) return normalizeData(saved);
  } catch(e) {}
- return normalizeData({routes:[{id:crypto.randomUUID(),name:"LS029 – Ome / Rodengo",code:"Esempio modificabile · direzione Padergnone",stops:demoStops}],trips:[],lines:[]});
+ return normalizeData({routes:[{id:crypto.randomUUID(),name:"L129 – Ome / Rodengo",code:"Esempio modificabile · direzione OME P.za Moro",stops:demoStops}],trips:[],lines:[]});
 }
 function persist(){ localStorage.setItem(KEY, JSON.stringify(data)); }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -346,7 +364,7 @@ function renderLines(){
  el.innerHTML=sortedLines.map(l=>{const count=data.routes.filter(r=>r.lineId===l.id).length;return `<div class="card route-card" onclick="openLine('${l.id}')"><div><div class="route-title">${esc(l.name)}</div><div class="route-meta">${count} ${count===1?"corsa":"corse"}</div></div><div class="line-actions"><button class="ghost small" onclick="event.stopPropagation();editLine('${l.id}')">Modifica</button><span class="pill">Apri →</span></div></div>`;}).join("");
 }
 function addLine(){
- const name=prompt("Nome o numero della linea (es. LS029, 13, L305):");
+ const name=prompt("Nome o numero della linea (es. L129, 13, RL61):");
  if(name===null)return;const clean=name.trim().toUpperCase();if(!clean){alert("Inserisci il nome della linea.");return;}
  if(data.lines.some(l=>l.name.toLowerCase()===clean.toLowerCase())){alert("Questa linea esiste già.");return;}
  data.lines.push({id:crypto.randomUUID(),name:clean});persist();renderLines();
@@ -375,14 +393,17 @@ function openLine(id){currentLineId=id;const line=data.lines.find(l=>l.id===id);
 function renderRoutes(){
  const el=document.getElementById("routeList");const routes=data.routes.filter(r=>r.lineId===currentLineId).sort((a,b)=>a.name.localeCompare(b.name,"it",{numeric:true,sensitivity:"base"}));
  if(!routes.length){el.innerHTML='<div class="card empty">Non hai ancora creato corse per questa linea. Premi “Nuova corsa” per aggiungerne una.</div>';return;}
- el.innerHTML=routes.map(r=>`<div class="card route-card" onclick="openRoute('${r.id}')"><div><div class="route-title">${esc(r.name)}</div><div class="route-meta">${r.code?esc(r.code)+" · ":""}${r.stops.length} fermate</div></div><span class="pill">Apri →</span></div>`).join("");
+ el.innerHTML=routes.map(r=>`<div class="card route-card" onclick="openRoute('${r.id}')"><div><div class="route-title">${esc(r.name)}</div><div class="route-meta">${r.code?esc(r.code)+" · ":""}${r.stops.length} fermate</div><div class="route-origin">Partenza: ${esc(r.stops?.[0]||"Non indicata")}</div></div><span class="pill">Apri →</span></div>`).join("");
 }
 function showEditor(id=null){
  editingId=id; const r=id?data.routes.find(x=>x.id===id):null;
  document.getElementById("editorTitle").textContent=r?"Modifica corsa":"Nuova corsa";
  document.getElementById("routeName").value=r?.name||"";
  document.getElementById("routeCode").value=r?.code||"";
- document.getElementById("stopInput").value=r?.stops.join("\n")||"";
+ document.getElementById("stopInput").value=r?.stops.join("\\n")||"";
+ editingStopNames=[...(r?.stops||[])];
+ editingStopIds=[...(r?.stopIds||[])];
+ if(editingStopIds.length!==editingStopNames.length)editingStopIds=editingStopNames.map(()=>crypto.randomUUID());
  document.getElementById("deleteRouteBtn").classList.toggle("hidden",!r);
  renderDepartureEditor(r?.departures||[]);
  show("editor");
@@ -392,21 +413,46 @@ function renderDepartureEditor(departures){
  host.innerHTML=(departures||[]).map((d,i)=>departureEditorCard(d,i)).join("")||'<p class="sub" id="noDepartures">Nessun orario programmato inserito. Puoi aggiungerlo con il pulsante qui sopra.</p>';
 }
 function departureEditorCard(d,i){
- const stops=document.getElementById("stopInput").value.split("\n").map(s=>s.trim()).filter(Boolean);
- const times=Array.isArray(d.stopTimes)?d.stopTimes:[];
- return `<div class="departure-card" data-departure-index="${i}"><div class="departure-head"><label>Partenza <input type="time" class="departure-time" value="${esc(d.time||"")}" aria-label="Orario di partenza ${i+1}"></label><button class="danger small" type="button" onclick="removeDepartureEditor(${i})">Rimuovi</button></div>${stops.map((s,j)=>`<div class="departure-stop-row"><label for="dep_${i}_${j}">${j+1}. ${esc(s)}</label><input id="dep_${i}_${j}" class="departure-stop-time" type="time" value="${esc(times[j]||"")}" aria-label="Orario di passaggio ${esc(s)}"></div>`).join("")||'<p class="sub">Inserisci prima le fermate della corsa.</p>'}</div>`;
+ const stops=document.getElementById("stopInput").value.split("\\n").map(s=>s.trim()).filter(Boolean);
+ const values=d.stopTimesById&&typeof d.stopTimesById==="object"?d.stopTimesById:{};
+ return `<div class="departure-card" data-departure-index="${i}"><div class="departure-head"><label>Partenza <input type="time" class="departure-time" value="${esc(d.time||"")}" aria-label="Orario di partenza ${i+1}"></label><button class="danger small" type="button" onclick="removeDepartureEditor(${i})">Rimuovi</button></div>${stops.map((s,j)=>{const stopId=editingStopIds[j];return `<div class="departure-stop-row"><label for="dep_${i}_${j}">${j+1}. ${esc(s)}</label><input id="dep_${i}_${j}" class="departure-stop-time" data-stop-id="${esc(stopId)}" type="time" value="${esc(values[stopId]||"")}" aria-label="Orario di passaggio ${esc(s)}"></div>`;}).join("")||'<p class="sub">Inserisci prima le fermate della corsa.</p>'}</div>`;
 }
 function readDepartureEditor(){
  return [...document.querySelectorAll("#departureEditor .departure-card")].map(card=>({
   time:card.querySelector(".departure-time").value,
-  stopTimes:[...card.querySelectorAll(".departure-stop-time")].map(input=>input.value)
+  stopTimesById:Object.fromEntries([...card.querySelectorAll(".departure-stop-time")].map(input=>[input.dataset.stopId,input.value]))
  }));
 }
+function reconcileStopIds(oldNames,oldIds,newNames){
+ const result=new Array(newNames.length).fill(null),usedOld=new Set();
+ const queues=new Map();
+ oldNames.forEach((name,i)=>{if(!queues.has(name))queues.set(name,[]);queues.get(name).push(i);});
+ newNames.forEach((name,j)=>{
+  const queue=queues.get(name);
+  if(queue?.length){const oldIndex=queue.shift();result[j]=oldIds[oldIndex];usedOld.add(oldIndex);}
+ });
+ const remainingOld=oldNames.map((_,i)=>i).filter(i=>!usedOld.has(i));
+ const remainingNew=result.map((id,i)=>id===null?i:-1).filter(i=>i>=0);
+ if(remainingOld.length===remainingNew.length){
+  remainingNew.forEach((newIndex,k)=>{result[newIndex]=oldIds[remainingOld[k]];});
+ }
+ return result.map(id=>id||crypto.randomUUID());
+}
 function refreshDepartureEditor(){
- const current=readDepartureEditor();renderDepartureEditor(current);
+ const current=readDepartureEditor();
+ const newNames=document.getElementById("stopInput").value.split("\\n").map(s=>s.trim()).filter(Boolean);
+ const newIds=reconcileStopIds(editingStopNames,editingStopIds,newNames);
+ const updated=current.map(d=>{
+  const mapped={};
+  newIds.forEach(id=>{mapped[id]=d.stopTimesById[id]||"";});
+  return {time:d.time,stopTimesById:mapped};
+ });
+ editingStopNames=newNames;
+ editingStopIds=newIds;
+ renderDepartureEditor(updated);
 }
 function addDepartureEditor(){
- const current=readDepartureEditor();current.push({time:"",stopTimes:[]});renderDepartureEditor(current);
+ const current=readDepartureEditor();current.push({time:"",stopTimesById:{}});renderDepartureEditor(current);
  const inputs=document.querySelectorAll("#departureEditor .departure-time");if(inputs.length)inputs[inputs.length-1].focus();
 }
 function removeDepartureEditor(index){
@@ -414,13 +460,17 @@ function removeDepartureEditor(index){
 }
 function saveRoute(){
  const name=document.getElementById("routeName").value.trim();
- const stops=document.getElementById("stopInput").value.split("\n").map(s=>s.trim()).filter(Boolean);
+ const stops=document.getElementById("stopInput").value.split("\\n").map(s=>s.trim()).filter(Boolean);
  if(!name){alert("Inserisci il nome della corsa.");return;}
  if(!stops.length){alert("Inserisci almeno una fermata.");return;}
  const code=document.getElementById("routeCode").value.trim();
- const departures=readDepartureEditor().filter(d=>d.time).map(d=>({time:d.time,stopTimes:stops.map((_,i)=>d.stopTimes[i]||"")}));
- if(editingId){const r=data.routes.find(x=>x.id===editingId);r.name=name;r.code=code;r.stops=stops;r.departures=departures;}
- else data.routes.push({id:crypto.randomUUID(),lineId:currentLineId,name,code,stops,departures});
+ const stopIds=reconcileStopIds(editingStopNames,editingStopIds,stops);
+ const departures=readDepartureEditor().filter(d=>d.time).map(d=>({
+  time:d.time,
+  stopTimesById:Object.fromEntries(stopIds.map(id=>[id,d.stopTimesById[id]||""]))
+ }));
+ if(editingId){const r=data.routes.find(x=>x.id===editingId);r.name=name;r.code=code;r.stops=stops;r.stopIds=stopIds;r.departures=departures;}
+ else data.routes.push({id:crypto.randomUUID(),lineId:currentLineId,name,code,stops,stopIds,departures});
  persist(); renderRoutes(); show("home");
 }
 function deleteRoute(){
@@ -471,7 +521,7 @@ function confirmStartTrip(){
 }
 function startTripAt(startIndex,departure=null){
  const r=data.routes.find(x=>x.id===currentRouteId); if(!r||!Number.isInteger(startIndex)||startIndex<0||startIndex>=r.stops.length)return;
- activeTrip={id:crypto.randomUUID(),routeId:r.id,routeName:r.name,stops:[...r.stops],startedAt:Date.now(),startStopIndex:startIndex,scheduledDeparture:departure?.time||"",scheduledTimes:departure?[...departure.stopTimes]:[],records:[],nextStopIndex:Math.min(startIndex+1,r.stops.length),vehicle:"",veletta:"",notes:"",finished:false}; saveActiveTrip();
+ activeTrip={id:crypto.randomUUID(),routeId:r.id,routeName:r.name,stops:[...r.stops],startedAt:Date.now(),startStopIndex:startIndex,scheduledDeparture:departure?.time||"",scheduledTimes:departure?r.stopIds.map(id=>departure.stopTimesById?.[id]||""):[],records:[],nextStopIndex:Math.min(startIndex+1,r.stops.length),vehicle:"",veletta:"",notes:"",finished:false}; saveActiveTrip();
  document.getElementById("startDate").textContent="Partenza: "+new Date(activeTrip.startedAt).toLocaleString("it-IT");
  document.querySelector(".origin-stop small").textContent=startIndex===0?"Partenza · capolinea":"Partenza · fermata scelta";
  document.getElementById("originStop").textContent=r.stops[startIndex]||"—";
@@ -504,7 +554,7 @@ function delayLabel(value){
 }
 function delayBadge(value){
  if(value===null||value===undefined)return "";
- const cls=value>0?"late":value<0?"early":"";
+ const cls=value>0?"late":value<0?"early":"ontime";
  return `<span class="delay-pill ${cls}">${delayLabel(value)}</span>`;
 }
 function timeHM(value){
@@ -530,7 +580,7 @@ function updateRunUI(){
   const planned=activeTrip.scheduledTimes?.[i]||"";
   const delta=rec?.delayMin??(i===activeTrip.startStopIndex?delayMinutes(activeTrip,i,activeTrip.startedAt):null);
   const hint=i<next?"Completata":i===next?"PROSSIMA FERMATA":"Tocca per riprendere da qui";
-  return `<li class="run-stop-item ${state}"><button class="run-stop-choice" ${i<=next?"disabled":""} onclick="jumpToStop(${i})"><span class="run-stop-marker">${i<next?"✓":i+1}</span><span>${planned?`<span class="schedule-time">${esc(planned)}</span>`:""}${esc(s)}${i===next?'<span class="run-stop-hint">PROSSIMA FERMATA</span>':i<next?'<span class="run-stop-hint">Completata</span>':''}</span>${i<next?delayBadge(delta):""}</button></li>`;
+  return `<li class="run-stop-item ${state}"><button class="run-stop-choice" ${i<=next?"disabled":""} onclick="jumpToStop(${i})"><span class="run-stop-marker">${i<next?"✓":i+1}</span><span class="stop-label">${planned?`<span class="schedule-time">${esc(planned)}</span>`:""}${esc(s)}${i===next?'<span class="run-stop-hint">PROSSIMA FERMATA</span>':i<next?'<span class="run-stop-hint">Completata</span>':''}</span>${i<next?delayBadge(delta):""}</button></li>`;
  }).join("");
  const originIndex=activeTrip.startStopIndex??0;
  const originDelay=delayMinutes(activeTrip,originIndex,activeTrip.startedAt);
@@ -639,7 +689,7 @@ function printTripPdf(tripId){
  }
  const escPdf=esc, date=new Date(t.startedAt).toLocaleDateString("it-IT",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
  const duration=fmt(t.durationMs??((t.endedAt||t.startedAt)-t.startedAt));
- const tableRows=rows.map(r=>`<tr class="${r.start?"start-row":""} ${r.skipped?"skipped-row":""}"><td>${escPdf(r.name)}${r.start?'<span class="tag">PARTENZA</span>':r.skipped?'<span class="tag">SALTATA</span>':''}</td><td class="time">${escPdf(r.planned)}</td><td class="time">${escPdf(r.actual)}${r.delay!=="—"?`<span class="delay-print"> · ${escPdf(r.delay)}</span>`:""}</td><td class="time">${r.leg}</td><td class="time">${r.elapsed}</td></tr>`).join("");
+ const tableRows=rows.map(r=>`<tr class="${r.start?"start-row":""} ${r.skipped?"skipped-row":""}"><td>${escPdf(r.name)}${r.start?'<span class="tag">PARTENZA</span>':r.skipped?'<span class="tag">SALTATA</span>':''}</td><td class="time">${escPdf(r.planned)}</td><td class="time">${escPdf(r.actual)}${r.delay!=="—"?`<span class="delay-print ${r.delay.startsWith("+")?"late":r.delay.startsWith("-")?"early":"ontime"}"> · ${escPdf(r.delay)}</span>`:""}</td><td class="time">${r.leg}</td><td class="time">${r.elapsed}</td></tr>`).join("");
  const popup=window.open("","_blank");
  if(!popup){alert("Il browser ha bloccato la finestra del PDF. Consenti i popup per TempoCorsa e riprova.");return;}
  popup.document.open();popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TempoCorsa - ${escPdf(t.routeName||"Corsa")}</title><style>
@@ -647,7 +697,7 @@ function printTripPdf(tripId){
  .header{display:block;width:100%;margin:0;background:#173f6b;color:#fff;padding:18px 22px;border-radius:10px 10px 0 0}.brand{font-size:23px;font-weight:800;letter-spacing:-.5px}.brand small{font-size:10px;font-weight:500;opacity:.8;letter-spacing:1px;display:block;margin-top:3px}
  .accent{display:block;width:100%;height:5px;background:#dceaf5;margin:0 0 20px}.route{display:block;width:100%;font-size:20px;font-weight:800;color:#173f6b;margin:0 0 5px}.route-description{display:block;width:100%;font-size:11px;color:#526779;line-height:1.45;margin:0 0 12px;overflow-wrap:anywhere}.date{display:block;width:100%;font-size:11px;color:#526779;margin-bottom:17px}
  .meta{display:grid;width:100%;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}.meta-item{border:1px solid #dce5ed;border-radius:8px;padding:10px;background:#f5f8fb;min-height:44px}.meta-item label{display:block;color:#526779;text-transform:uppercase;font-size:8px;font-weight:700;letter-spacing:.5px;margin-bottom:5px}.meta-item strong{font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:700}
- h2{width:100%;font-size:13px;color:#173f6b;margin:18px 0 8px}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th{background:#173f6b;color:#fff;text-align:left;padding:9px 7px;font-size:9px}td{padding:8px 7px;border-bottom:1px solid #dce5ed;vertical-align:top;overflow-wrap:anywhere}th:first-child,td:first-child{width:34%}th:nth-child(2){width:13%}th:nth-child(3){width:19%}th:nth-child(4){width:17%}th:nth-child(5){width:17%}.delay-print{font-weight:800;color:#a3471e;font-size:9px;white-space:nowrap}.time{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}.start-row{background:#e7f2fb;font-weight:700}.skipped-row{color:#65798a;background:#fafbfd}.tag{display:inline-block;margin-left:5px;font-size:7px;letter-spacing:.4px;background:#dceaf5;color:#18334d;border-radius:4px;padding:2px 4px;white-space:nowrap}.notes{display:block;width:100%;border-left:3px solid #173f6b;background:#f5f8fb;padding:10px 12px;border-radius:0 7px 7px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}.foot{display:flex;width:100%;margin-top:20px;padding-top:8px;border-top:1px solid #dce5ed;color:#526779;font-size:8px;justify-content:space-between}
+ h2{width:100%;font-size:13px;color:#173f6b;margin:18px 0 8px}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th{background:#173f6b;color:#fff;text-align:left;padding:9px 7px;font-size:9px}td{padding:8px 7px;border-bottom:1px solid #dce5ed;vertical-align:top;overflow-wrap:anywhere}th:first-child,td:first-child{width:34%}th:nth-child(2){width:13%}th:nth-child(3){width:19%}th:nth-child(4){width:17%}th:nth-child(5){width:17%}.delay-print{font-weight:800;font-size:9px;white-space:nowrap}.delay-print.late{color:#b42318}.delay-print.early{color:#137333}.delay-print.ontime{color:#526779}.time{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}.start-row{background:#e7f2fb;font-weight:700}.skipped-row{color:#65798a;background:#fafbfd}.tag{display:inline-block;margin-left:5px;font-size:7px;letter-spacing:.4px;background:#dceaf5;color:#18334d;border-radius:4px;padding:2px 4px;white-space:nowrap}.notes{display:block;width:100%;border-left:3px solid #173f6b;background:#f5f8fb;padding:10px 12px;border-radius:0 7px 7px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}.foot{display:flex;width:100%;margin-top:20px;padding-top:8px;border-top:1px solid #dce5ed;color:#526779;font-size:8px;justify-content:space-between}
  .print-hint{margin:0 0 12px;color:#526779;font-size:10px}@media print{.print-hint{display:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.header,.accent,th,.start-row,.meta-item,.notes{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
  </style></head><body><div class="header"><div class="brand">TempoCorsa<small>RESOCONTO DEL RILEVAMENTO</small></div></div><div class="accent"></div><p class="print-hint">Nella finestra di stampa seleziona “Salva come PDF”.</p>
  <h1 class="route">${escPdf(line?.name||"")} ${escPdf(t.routeName||route?.name||"Corsa")}</h1>${route?.code?`<div class="route-description">${escPdf(route.code)}</div>`:""}<div class="date">Registrazione del ${escPdf(date)} · ${new Date(t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})} – ${new Date(t.endedAt||t.startedAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</div>

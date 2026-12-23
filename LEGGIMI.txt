@@ -1,4 +1,4 @@
-# TempoCorsa – versione installabile (PWA)
+# TempoCorsa V7 – versione installabile (PWA)
 
 Questa cartella contiene la versione installabile di TempoCorsa.
 
@@ -27,3 +27,11 @@ Questa cartella contiene la versione installabile di TempoCorsa.
 
 \n## Funzione orari programmati e ritardi\n
 Nella modifica di ogni corsa è possibile configurare uno o più orari di partenza. Ogni partenza dispone di una tabella indipendente con l'orario previsto per ciascuna fermata. All'avvio del rilevamento viene selezionata automaticamente l'unica partenza disponibile oppure, se ne sono presenti più, viene chiesto quale utilizzare. Durante la registrazione vengono confrontati gli orari effettivi con quelli programmati e viene mostrato lo scarto in minuti (ad esempio +5' di ritardo o -2' di anticipo). Il PDF riporta orario previsto, orario effettivo e scarto. Gli orari programmati sono inclusi nei backup esportati.
+
+
+## Novità della versione V7
+- Gli scarti sono allineati sul lato destro dell'elenco fermate, indipendentemente dalla lunghezza del nome.
+- I ritardi sono evidenziati in rosso, gli anticipi in verde e la puntualità in grigio, anche nel PDF.
+- Ogni corsa mostra nell'elenco la propria fermata di partenza.
+- Gli orari programmati sono associati a un identificativo stabile della fermata: inserendo una nuova fermata nel mezzo del percorso, gli orari delle fermate successive restano associati a quelle corrette. Anche lo spostamento o la rinomina di una fermata conserva gli orari quando è possibile riconoscerla.
+- I dati V6 vengono convertiti automaticamente al primo avvio della V7: le tabelle degli orari programmati esistenti vengono mantenute. Non è necessario reinserirle.
